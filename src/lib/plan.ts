@@ -6,6 +6,8 @@ export interface DayLog {
   reviewed: number;
   correct: number;
   total: number;
+  /** O'rganilgan / takrorlangan noto'g'ri fe'llar (so'zlar rejasiga aralashmaydi, faqat streak va faollik uchun) */
+  verbs?: number;
 }
 
 export interface PlanInput {
@@ -170,7 +172,7 @@ export const EVENING_FROM_HOUR = 18;
 
 /** Ketma-ket shug'ullangan kunlar soni (bugun hali shug'ullanmagan bo'lsa, kechagacha hisoblanadi). */
 export function streak(log: Record<number, DayLog>, today: number): number {
-  const active = (d: number) => !!log[d] && log[d].newLearned + log[d].reviewed > 0;
+  const active = (d: number) => !!log[d] && log[d].newLearned + log[d].reviewed + (log[d].verbs ?? 0) > 0;
   let day = active(today) ? today : today - 1;
   let n = 0;
   while (active(day)) {
@@ -197,7 +199,7 @@ export function computeStats(cards: Record<string, Card>, log: Record<number, Da
   const week: { day: number; count: number }[] = [];
   for (let d = today - 6; d <= today; d++) {
     const l = log[d];
-    week.push({ day: d, count: l ? l.newLearned + l.reviewed : 0 });
+    week.push({ day: d, count: l ? l.newLearned + l.reviewed + (l.verbs ?? 0) : 0 });
   }
   for (const k of Object.keys(log)) {
     const l = log[Number(k)];

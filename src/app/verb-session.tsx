@@ -3,6 +3,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Plant } from '@/components/Art';
+import { Confetti } from '@/components/Motion';
+import { Flame } from '@/components/Streak';
+import { StreakResult } from '@/components/StreakResult';
+import { MILESTONES, type StreakInfo } from '@/lib/streak';
 import { Button, Group, RoundIconButton, Screen, SectionLabel, T } from '@/components/ui';
 import { FormsLine } from '@/components/VerbParts';
 import { FillStep, LearnStep, PairStep, PastStep, WriteStep } from '@/components/VerbSteps';
@@ -23,7 +27,9 @@ const TITLE: Record<Step, string> = { learn: 'Tanishish', past: "O'tgan shakl", 
 export default function VerbSession() {
   const p = useLocalSearchParams<{ mode?: string; verb?: string; group?: string; list?: string }>();
   const mode: Mode = p.mode === 'review' || p.mode === 'hard' || p.mode === 'practice' ? p.mode : 'learn';
-  const { state, today, learnVerbs, reviewVerb, noteVerb, track } = useStore();
+  const { state, today, learnVerbs, reviewVerb, noteVerb, logVerbs, track, streak } = useStore();
+  // Mashg'ulot boshidagi streak: yakunda «kun sanaldimi» shu bilan solishtiriladi
+  const streakBefore = useRef(streak);
 
   const [verbs] = useState<Verb[]>(() => {
     const isNew = (v: Verb) => verbStatus(state.verbs[v.base]) === 'new';
@@ -68,6 +74,7 @@ export default function VerbSession() {
       if (!ok) noteVerb(v.base, false);
       else if (state.verbMistakes[v.base]) noteVerb(v.base, true);
     }
+    if (mode === 'hard' || mode === 'practice') logVerbs(verbs.length);
     track('verbs_session', { mode, count: verbs.length, wrong: wr.length });
     setDone(true);
   };
@@ -96,7 +103,7 @@ export default function VerbSession() {
     );
   }
 
-  if (done) return <Done mode={mode} verbs={verbs} known={known} wrong={wrong} group={verbs[0].group} />;
+  if (done) return <Done mode={mode} verbs={verbs} known={known} wrong={wrong} group={verbs[0].group} before={streakBefore.current} />;
   if (!verb) return null;
 
   const header = (
@@ -125,32 +132,49 @@ export default function VerbSession() {
 }
 
 // ——— Natija ———
-function Done({ mode, verbs, known, wrong, group }: { mode: Mode; verbs: Verb[]; known: string[]; wrong: string[]; group: Verb['group'] }) {
-  const { state } = useStore();
+function Done({ mode, verbs, known, wrong, group, before }: { mode: Mode; verbs: Verb[]; known: string[]; wrong: string[]; group: Verb['group']; before: StreakInfo }) {
+  const { state, streak: after, today } = useStore();
+  const counted = !before.todayDone && after.todayDone;
+  const milestone = counted && MILESTONES.includes(after.current) ? after.current : null;
   const learned = verbs.filter((v) => !known.includes(v.base));
   const more = mode === 'learn' ? verbsOf(group).filter((v) => !state.verbs[v.base]).length : 0;
   const allKnown = mode === 'learn' && !learned.length;
   const title = allKnown ? `${known.length} ta fe'l bilaman` : mode === 'learn' ? `${learned.length} ta fe'l ekildi` : mode === 'review' ? `${verbs.length} ta fe'l takrorlandi` : 'Mashq tugadi';
   const sub = allKnown ? 'Ular takrorlashda kam chiqadi' : mode === 'learn' ? 'Ertaga birinchi takrorlash' : wrong.length ? 'Xato qilinganlari tezroq qaytadi' : 'Hammasi to\'g\'ri!';
   const ok = learned.length - wrong.length;
+  const nextFive = () => router.replace({ pathname: '/verb-session', params: { mode: 'learn', group, k: String(Date.now()) } });
+  const summary = allKnown ? '' : mode === 'learn' ? `Bugun ${learned.length} ta fe'l o'rgandingiz.` : `${verbs.length} ta fe'l mashq qilindi.`;
   return (
     <Screen footer={
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Button title="Yetarli" variant="white" style={{ flex: 1 }} onPress={() => router.back()} />
         {more ? <Button title="Keyingi 5 ta" iconRight="arrow-right" style={{ flex: 1.6 }}
-          onPress={() => router.replace({ pathname: '/verb-session', params: { mode: 'learn', group, k: String(Date.now()) } })} /> : null}
+          onPress={nextFive} /> : null}
       </View>
     }>
-      <T w="extrabold" size={22} accessibilityRole="header">Mashg'ulot tugadi</T>
-      <View style={{ backgroundColor: colors.surface, borderRadius: 22, padding: 18, gap: 14 }}>
+      {counted ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 120, height: 1 }}><Confetti trigger spread={130} /></View> : null}
+      {counted ? null : <T w="extrabold" size={22} accessibilityRole="header">Mashg'ulot tugadi</T>}
+      <StreakResult counted={counted} first={counted && after.totalDays === 1} milestone={milestone} freezeGained={after.freezes > before.freezes}
+        info={after} before={before.current} today={today} summary={summary}
+        onMore={more ? nextFive : () => router.replace('/session')} />
+      <View style={{ backgroundColor: colors.forest, borderRadius: 24, padding: 18, gap: 14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <Plant stage={mode === 'learn' ? 0 : 2} size={60} />
           <View style={{ flex: 1 }}>
-            <T w="extrabold" size={22}>{title}</T>
-            <T size={13.5} color={colors.muted}>{sub}</T>
+            <T w="extrabold" size={22} color="#FFFFFF">{title}</T>
+            <T size={13.5} color={colors.onForestSoft}>{sub}</T>
           </View>
         </View>
-        {learned.length && !allKnown ? (
+        {after.todayDone && !counted ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.12)', paddingHorizontal: 12, paddingVertical: 10 }}
+            accessibilityLabel={`${after.current} kunlik streak, bugun sanalgan`}>
+            <Flame size={26} />
+            <T size={14} color="#FFFFFF"><T w="extrabold" size={14} color="#FFFFFF">{after.current} kun</T> · bugun sanalgan</T>
+          </View>
+        ) : null}
+      </View>
+      {learned.length && !allKnown ? (
+        <View style={{ backgroundColor: colors.surface, borderRadius: 22, padding: 12 }}>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {[[`${Math.max(0, ok)}/${learned.length}`, "to'g'ri"], [String(wrong.length), 'xato'], ...(known.length ? [[String(known.length), 'bilaman']] : [])].map(([v, l]) => (
               <View key={l} style={{ flex: 1, height: 36, borderRadius: 10, backgroundColor: colors.surfaceMuted, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
@@ -158,8 +182,8 @@ function Done({ mode, verbs, known, wrong, group }: { mode: Mode; verbs: Verb[];
               </View>
             ))}
           </View>
-        ) : null}
-      </View>
+        </View>
+      ) : null}
       <SectionLabel>Fe'llar</SectionLabel>
       <Group>
         {verbs.map((v, i) => {

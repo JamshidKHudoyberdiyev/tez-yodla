@@ -224,6 +224,8 @@ interface Store {
   learnVerbs: (learned: string[], known: string[], wrong?: string[]) => void;
   /** Fe'l takrorlandi: xato bo'lsa ertaga yana chiqadi */
   reviewVerb: (base: string, ok: boolean) => void;
+  /** Qo'shimcha fe'l mashqi (Qiyinlar / Mashq): kunlik faollikka qo'shiladi */
+  logVerbs: (n: number) => void;
   /** Fe'l mashqidagi xato/to'g'ri javob — «Qiyinlar» ro'yxati uchun */
   noteVerb: (base: string, ok: boolean) => void;
   track: (name: string, props?: AnalyticsEvent['props']) => void;
@@ -243,6 +245,7 @@ function bumpLog(log: Record<number, DayLog>, day: number, patch: Partial<DayLog
       reviewed: cur.reviewed + (patch.reviewed ?? 0),
       correct: cur.correct + (patch.correct ?? 0),
       total: cur.total + (patch.total ?? 0),
+      ...(cur.verbs || patch.verbs ? { verbs: (cur.verbs ?? 0) + (patch.verbs ?? 0) } : {}),
     },
   };
 }
@@ -415,7 +418,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const answers = [...(s.verbAnswers ?? []), ...learned.map((b): [number, string, boolean] => [today, b, !wrong.includes(b)])].slice(-VERB_ANSWERS);
         for (const b of learned) verbs[b] = completeLearning(verbs[b] ?? newCard(b), today);
         for (const b of known) verbs[b] = { ...newCard(b), state: 'mastered', stage: INTERVALS.length, due: today + MASTERED_INTERVAL, reviews: 1, lastReviewed: today, learnedOn: today };
-        return withEvent({ ...s, verbs, verbAnswers: answers }, 'verbs_learned', { count: learned.length, known: known.length });
+        return withEvent({ ...s, verbs, verbAnswers: answers, log: learned.length ? bumpLog(s.log, today, { verbs: learned.length }) : s.log }, 'verbs_learned', { count: learned.length, known: known.length });
       }),
     reviewVerb: (base, ok) =>
       setState((s) => {
@@ -423,8 +426,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (!cur) return s;
         const graded = gradeCard(cur, ok ? 'good' : 'again', today);
         const verbAnswers = [...(s.verbAnswers ?? []), [today, base, ok] as [number, string, boolean]].slice(-VERB_ANSWERS);
-        return { ...s, verbs: { ...s.verbs, [base]: ok ? graded : completeRelearning(graded, today) }, verbAnswers };
+        return { ...s, verbs: { ...s.verbs, [base]: ok ? graded : completeRelearning(graded, today) }, verbAnswers, log: bumpLog(s.log, today, { verbs: 1 }) };
       }),
+    logVerbs: (n) => setState((s) => (n > 0 ? { ...s, log: bumpLog(s.log, today, { verbs: n }) } : s)),
     noteVerb: (base, ok) =>
       setState((s) => {
         const n = (s.verbMistakes[base] ?? 0) + (ok ? -1 : 1);

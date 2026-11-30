@@ -4,12 +4,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Modal, Platform, Pressable, TextInput, View, useWindowDimensions } from 'react-native';
 import { Association, DiffLetters, Example, PluralTag, SoundButton, transSize, WordHead, wordSize, WordPhoto } from '@/components/WordParts';
 import { Button, Card, Group, IconTile, Progress, RoundIconButton, Screen, T, useSheetBottom } from '@/components/ui';
-import { DayGoal, Flame, FreezeChip, WeekStrip } from '@/components/Streak';
+import { StreakResult } from '@/components/StreakResult';
 import { Plant } from '@/components/Art';
 import { notificationsSupported, requestPermission } from '@/lib/notify';
-import { Breathe, buzz, Confetti, Flip, Grow, Pop, RollNumber, Shake, SlideUp } from '@/components/Motion';
+import { Breathe, buzz, Confetti, Flip, Grow, Pop, Shake, SlideUp } from '@/components/Motion';
 import { gardenIndex } from '@/lib/garden';
-import { DAY_GOAL, milestoneLabel, MILESTONES, type StreakInfo } from '@/lib/streak';
+import { MILESTONES } from '@/lib/streak';
 import { buildChoices, groupTimeline, intervalLabel, relativeDay, shuffle, uzDate } from '@/lib/drill';
 import { deckById, Word } from '@/data/words';
 import { capReviews, EXTRA_NEW, interleave, splitParts, spreadBy, todayPlan } from '@/lib/plan';
@@ -927,70 +927,6 @@ function GardenGrowth({ grown, planted }: { grown: { word: string; from: number;
 }
 
 // ---------- Yordamchi komponentlar ----------
-
-/** Mashg'ulot oxirida streak natijasi: +1 kun, birinchi kun, marra, muzlatish yoki «yana N ta so'z». */
-function StreakResult({ counted, first, milestone, freezeGained, info, before, today, summary, onMore }: {
-  counted: boolean; first: boolean; milestone: number | null; freezeGained: boolean; info: StreakInfo; before: number; today: number; summary: string; onMore: () => void;
-}) {
-  if (!info.todayDone) {
-    return (
-      <View style={{ backgroundColor: colors.surface, borderRadius: 26, padding: 18, gap: 12, marginTop: 12 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Flame size={34} dim />
-          <View style={{ flex: 1 }}>
-            <T w="extrabold" size={17}>Kun sanalishiga yana {Math.max(1, DAY_GOAL - info.todayCount)} ta so'z</T>
-            <T size={13} color={colors.muted}>Streak: {info.current} kun</T>
-          </View>
-        </View>
-        <DayGoal count={info.todayCount} />
-        <Button title="Yana bir oz mashq" variant="outline" small onPress={onMore} />
-      </View>
-    );
-  }
-  if (!counted) return null; // bugun avvalroq sanalgan — qayta tabriklamaymiz
-  return (
-    <View style={{ alignItems: 'center', gap: 4, marginTop: 8 }}>
-      <View style={{ width: 180, height: 170, alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ position: 'absolute', width: 170, height: 170, borderRadius: 85, backgroundColor: colors.peach, opacity: 0.8 }} />
-        <Breathe delay={700}><Flame size={130} /></Breathe>
-        <Pop from={0} delay={500} style={{ position: 'absolute', right: 4, top: 18 }}>
-          <View style={{ paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999, backgroundColor: colors.forest, transform: [{ rotate: '8deg' }] }}>
-            <T w="extrabold" size={17} color={colors.lime}>+1</T>
-          </View>
-        </Pop>
-      </View>
-      <View accessible accessibilityLabel={`${info.current} kunlik streak`} style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
-        {before > 0 && before !== info.current ? <T w="extrabold" size={36} color={colors.faint} style={{ textDecorationLine: 'line-through', lineHeight: 44 }}>{before}</T> : null}
-        <RollNumber from={before} to={info.current} render={(n) => <T w="extrabold" size={76} style={{ lineHeight: 84, letterSpacing: -3 }}>{n}</T>} />
-      </View>
-      <T w="extrabold" size={22} accessibilityRole="header">{first ? 'Birinchi kun!' : 'kunlik streak!'}</T>
-      <T size={15} color={colors.muted} style={{ textAlign: 'center', maxWidth: 300, lineHeight: 21 }}>
-        {first ? "Ertaga shu so'zlarni takrorlasangiz, ular xotirada mustahkamlanadi va streak 2 kun bo'ladi." : summary || `Bugun ${info.todayCount} ta so'zni mashq qildingiz.`}
-      </T>
-      <View style={{ alignSelf: 'stretch', backgroundColor: colors.surface, borderRadius: 22, padding: 14, gap: 12, marginTop: 8 }}>
-        <WeekStrip info={info} today={today} />
-        {milestone ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: 12 }}>
-            <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: colors.forest, alignItems: 'center', justifyContent: 'center' }}>
-              <T w="extrabold" size={14} color={colors.lime}>{milestone}</T>
-            </View>
-            <T size={14} style={{ flex: 1 }}><T w="extrabold" size={14}>{milestoneLabel(milestone)}lik marra!</T> Odat shakllanmoqda.</T>
-          </View>
-        ) : info.nextMilestone ? (
-          <T size={13} color={colors.muted} style={{ borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: 10 }}>
-            Keyingi marra — {milestoneLabel(info.nextMilestone)} ({info.nextMilestone - info.current === 1 ? 'ertaga' : `${info.nextMilestone - info.current} kundan keyin`})
-          </T>
-        ) : null}
-        {freezeGained ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <FreezeChip n={info.freezes} />
-            <T size={13} color={colors.blue} style={{ flex: 1 }}>+1 muzlatish: bir kun kira olmasangiz, streak saqlanadi</T>
-          </View>
-        ) : null}
-      </View>
-    </View>
-  );
-}
 
 /** Eslash kartasi: «Javobni ko'rsatish» bosilganda 3D aylanib, orqa tomoni (tarjima) ochiladi. */
 function RecallCard({ word: w, revealed, showIpa, tip }: { word: Word; revealed: boolean; showIpa?: boolean; tip?: string }) {

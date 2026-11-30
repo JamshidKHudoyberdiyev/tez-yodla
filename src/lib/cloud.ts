@@ -49,7 +49,7 @@ export function mergeStates(cloud: AppState, local: AppState): AppState {
   for (const [day, l] of Object.entries(local.log)) {
     const o = log[Number(day)];
     log[Number(day)] = o
-      ? { newLearned: Math.max(o.newLearned, l.newLearned), reviewed: Math.max(o.reviewed, l.reviewed), correct: Math.max(o.correct, l.correct), total: Math.max(o.total, l.total) }
+      ? { newLearned: Math.max(o.newLearned, l.newLearned), reviewed: Math.max(o.reviewed, l.reviewed), correct: Math.max(o.correct, l.correct), total: Math.max(o.total, l.total), ...(o.verbs || l.verbs ? { verbs: Math.max(o.verbs ?? 0, l.verbs ?? 0) } : {}) }
       : l;
   }
   const verbs: Record<string, Card> = { ...(cloud.verbs ?? {}) };

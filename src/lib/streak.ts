@@ -53,7 +53,7 @@ export interface StreakInfo {
 
 export function practiced(log: Record<number, DayLog>, day: number): number {
   const l = log[day];
-  return l ? l.newLearned + l.reviewed : 0;
+  return l ? l.newLearned + l.reviewed + (l.verbs ?? 0) : 0;
 }
 
 export function computeStreak({ log, doneDays, repairs, dismissed, today }: StreakInput): StreakInfo {

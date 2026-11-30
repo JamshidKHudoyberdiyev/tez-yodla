@@ -84,3 +84,12 @@ describe('streak', () => {
     expect(weekdayIndex(w[0])).toBe(0);
   });
 });
+
+describe("streak: noto'g'ri fe'llar", () => {
+  it("5 ta fe'l o'rganilgan kun ham sanaladi", () => {
+    const log: Record<number, DayLog> = { 100: { newLearned: 0, reviewed: 0, correct: 0, total: 0, verbs: 5 }, 101: { newLearned: 2, reviewed: 0, correct: 0, total: 0, verbs: 3 } };
+    const s = computeStreak({ log, doneDays: [], repairs: [], dismissed: [], today: 101 });
+    expect(s.current).toBe(2);
+    expect(s.todayDone).toBe(true);
+  });
+});
