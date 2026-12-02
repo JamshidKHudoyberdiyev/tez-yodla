@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 import { T, type IconName } from '@/components/ui';
 import { WORDS } from '@/data/words';
 import { speakTts, speakTtsSequence } from '@/lib/speech';
-import { first, FORM_LABELS, formsOf, sentencesOf, VERBS, type Letter, type Verb, type VerbStats, type VerbStatus } from '@/lib/verbs';
+import { first, formsOf, sentencesOf, topicOf, type Letter, type Verb, type VerbGroup, type VerbStats, type VerbStatus } from '@/lib/verbs';
 import { colors } from '@/lib/theme';
 
 const IPA = new Map(WORDS.filter((w) => w.ipa).map((w) => [w.word.toLowerCase(), w.ipa as string]));
@@ -33,6 +33,18 @@ export function Formula({ letters, size = 22 }: { letters: Letter[]; size?: numb
   );
 }
 
+/** Guruh belgisi: fe'llarda A · B · C, sifatlarda qisqa yorliq («+er», «y→i») */
+export function GroupMark({ group, size = 22 }: { group: VerbGroup; size?: number }) {
+  if (group.formula) return <Formula letters={group.formula} size={size} />;
+  const strong = group.badge === '!';
+  return (
+    <View style={{ alignSelf: 'flex-start', minWidth: size * 1.6, height: size + 2, paddingHorizontal: 8, borderRadius: 8, alignItems: 'center', justifyContent: 'center',
+      backgroundColor: strong ? colors.forest : colors.surfaceMuted, borderWidth: 1, borderColor: strong ? colors.forest : colors.line }}>
+      <T w="extrabold" size={Math.round(size * 0.55)} color={strong ? '#FFFFFF' : colors.ink}>{group.badge}</T>
+    </View>
+  );
+}
+
 /** Karnaycha: bitta matn yoki ketma-ket bir nechtasi */
 export function Speaker({ texts, size = 44, label = 'Eshitish' }: { texts: string[]; size?: number; label?: string }) {
   return (
@@ -47,6 +59,7 @@ export function Speaker({ texts, size = 44, label = 'Eshitish' }: { texts: strin
 /** Uchta shakl: HOZIR → O'TGAN → III SHAKL. Katak bosilsa — o'sha shakl o'qiladi. */
 export function FormsRow({ verb }: { verb: Verb }) {
   const forms = [verb.base, verb.past, verb.part];
+  const LABELS = topicOf(verb).labels;
   const two = forms.some((f) => f.includes('/'));
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
@@ -56,9 +69,9 @@ export function FormsRow({ verb }: { verb: Verb }) {
         return (
           <Fragment key={i}>
             {i ? <Feather name="chevron-right" size={14} color={colors.faint} /> : null}
-            <Pressable accessibilityRole="button" accessibilityLabel={`${FORM_LABELS[i]}: ${f.replace('/', ' yoki ')}. Eshitish`} onPress={() => (b ? speakTtsSequence([a, b]) : speakTts(a))}
+            <Pressable accessibilityRole="button" accessibilityLabel={`${LABELS[i]}: ${f.replace('/', ' yoki ')}. Eshitish`} onPress={() => (b ? speakTtsSequence([a, b]) : speakTts(a))}
               style={({ pressed }) => ({ flex: 1, minWidth: 0, height: two ? 84 : 74, borderRadius: 14, backgroundColor: on ? colors.limeSoft : colors.surfaceMuted, alignItems: 'center', justifyContent: 'center', gap: 3, paddingHorizontal: 4, opacity: pressed ? 0.8 : 1 })}>
-              <T w="bold" size={10.5} color={colors.muted} style={{ letterSpacing: 0.8 }}>{FORM_LABELS[i]}</T>
+              <T w="bold" size={10.5} color={colors.muted} style={{ letterSpacing: 0.8 }}>{LABELS[i]}</T>
               <T w="extrabold" size={formSize(a)} color={on ? colors.forestText : colors.ink} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{a}</T>
               {b ? <T w="semibold" size={14} color={on ? colors.forestText : colors.muted} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ marginTop: -3 }}>{b}</T> : null}
             </Pressable>
@@ -80,24 +93,25 @@ export function VerbHead({ verb, label }: { verb: Verb; label?: string }) {
         <T w="extrabold" size={headSize(verb.base)} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ flex: 1, letterSpacing: -1 }}>{verb.base}</T>
         <Speaker texts={formsOf(verb)} size={52} label="Uchala shaklni eshitish" />
       </View>
-      <T size={15} color={colors.muted}>{ipa ? `${ipa} · fe'l` : "fe'l"}</T>
+      <T size={15} color={colors.muted}>{ipa ? `${ipa} · ${topicOf(verb).unit}` : topicOf(verb).unit}</T>
       <T w="bold" size={22} color={colors.forestText} style={{ marginTop: 8, marginBottom: 12 }}>{verb.uz}</T>
       <FormsRow verb={verb} />
-      {two ? <T size={12.5} color={colors.muted} style={{ marginTop: 8 }}>{verb.base === 'be' ? 'was — I, he, she, it bilan · were — you, we, they bilan' : `Ikkalasi ham to'g'ri · ${two[0]} — UK, ${two[1]} — US`}</T> : null}
+      {two ? <T size={12.5} color={colors.muted} style={{ marginTop: 8 }}>{verb.base === 'be' ? 'was — I, he, she, it bilan · were — you, we, they bilan' : verb.base === 'far' ? "farther — masofa uchun, further — «ko'proq, qo'shimcha» ma'nosida ham" : `Ikkalasi ham to'g'ri · ${two[0]} — UK, ${two[1]} — US`}</T> : null}
     </View>
   );
 }
 
 /** 3 ta misol: har shaklga bitta gap */
 export function VerbExamples({ verb }: { verb: Verb }) {
-  const list = sentencesOf(verb.base);
+  const list = sentencesOf(verb);
+  const LABELS = topicOf(verb).labels;
   if (!list.length) return null;
   return (
     <View style={{ backgroundColor: colors.surface, borderRadius: 22, overflow: 'hidden' }}>
       {list.map((s, i) => (
         <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13, paddingLeft: 18, paddingRight: 14, borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider }}>
           <View style={{ flex: 1, gap: 3 }}>
-            <T w="bold" size={10.5} color={colors.forestText} style={{ letterSpacing: 0.8 }}>{FORM_LABELS[i]} · {s.word.toUpperCase()}</T>
+            <T w="bold" size={10.5} color={colors.forestText} style={{ letterSpacing: 0.8 }}>{LABELS[i]} · {s.word.toUpperCase()}</T>
             <T size={15.5} style={{ lineHeight: 21 }}>{s.before}<T w="bold" size={15.5} color={colors.forestText}>{s.text.slice(s.before.length, s.text.length - s.after.length)}</T>{s.after}</T>
             <T size={13} color={colors.muted}>{s.uz}</T>
           </View>
@@ -161,8 +175,8 @@ export function TintRow({ icon, tint, accent, title, sub, onPress }: { icon: Ico
 }
 
 /** Fe'llar holati chizig'i: mustahkam · takrorlanmoqda · qiyin */
-export function VerbStatsBar({ st }: { st: VerbStats }) {
-  const pct = (n: number) => `${(n / VERBS.length) * 100}%` as const;
+export function VerbStatsBar({ st, total }: { st: VerbStats; total: number }) {
+  const pct = (n: number) => `${(n / total) * 100}%` as const;
   return (
     <View style={{ height: 10, borderRadius: 5, backgroundColor: colors.divider, flexDirection: 'row', overflow: 'hidden', gap: st.started ? 2 : 0 }}>
       {st.strong ? <View style={{ width: pct(st.strong), backgroundColor: colors.forest }} /> : null}

@@ -367,8 +367,8 @@ function SessionBody({ askExit }: { askExit: (k: ExitKind, where?: string) => vo
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
                 <IconTile icon="rotate-ccw" tone="blue" size={52} />
                 <View style={{ flex: 1 }}>
-                  <T w="extrabold" size={28} style={{ letterSpacing: -0.5 }}>{reviewN - verbN ? `${reviewN - verbN} ta so'z` : `${verbN} ta fe'l`}</T>
-                  {verbN && reviewN - verbN ? <T w="bold" size={14} color={colors.forestText}>+ {verbN} ta noto'g'ri fe'l</T> : null}
+                  <T w="extrabold" size={28} style={{ letterSpacing: -0.5 }}>{reviewN - verbN ? `${reviewN - verbN} ta so'z` : `${verbN} ta mashq`}</T>
+                  {verbN && reviewN - verbN ? <T w="bold" size={14} color={colors.forestText}>+ {verbN} ta fe'l va sifat</T> : null}
                   <T size={14} color={colors.muted}>~{mins} daqiqa · {parts.length > 1 ? `${parts.length} bo'limga bo'lindi` : "har so'zga bitta savol"}</T>
                 </View>
               </View>
@@ -400,7 +400,7 @@ function SessionBody({ askExit }: { askExit: (k: ExitKind, where?: string) => vo
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 16, borderTopWidth: modeCount.size ? 1 : 0, borderTopColor: colors.divider }}>
                       <IconTile icon="repeat" size={36} />
                       <View style={{ flex: 1 }}>
-                        <T w="bold" size={15}>Noto'g'ri fe'llar</T>
+                        <T w="bold" size={15}>{initial.reviews.some((c) => c.wordId.startsWith(VERB_PREFIX + 'adj:')) ? "Fe'llar va sifatlar" : "Noto'g'ri fe'llar"}</T>
                         <T size={12.5} color={colors.muted}>gapni to'ldirasiz yoki shakllarini yozasiz</T>
                       </View>
                       <T w="bold" size={15}>{verbN}</T>
@@ -409,7 +409,7 @@ function SessionBody({ askExit }: { askExit: (k: ExitKind, where?: string) => vo
                 </Group>
                 <Label text="BUGUNGI SO'ZLAR" />
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  {initial.reviews.slice(0, 8).map((c) => ({ id: c.wordId, t: isVerbCard(c) ? c.wordId.slice(VERB_PREFIX.length) : wordById(c.wordId)?.word })).filter((x) => x.t).map((x) => (
+                  {initial.reviews.slice(0, 8).map((c) => ({ id: c.wordId, t: isVerbCard(c) ? c.wordId.slice(VERB_PREFIX.length).replace(/^adj:/, '') : wordById(c.wordId)?.word })).filter((x) => x.t).map((x) => (
                     <View key={x.id} style={{ paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line }}>
                       <T w="semibold" size={14}>{x.t}</T>
                     </View>
@@ -698,9 +698,9 @@ function SessionBody({ askExit }: { askExit: (k: ExitKind, where?: string) => vo
         advance();
       };
       const k = card.wordId + reviewIdx;
-      if (card.stage >= 2) return <VerbWrite key={k} verb={verb} header={vHeader} prefix="FE'L · " onDone={done} />;
-      if (card.stage === 1 && pairOf(verb)) return <VerbPair key={k} verb={verb} header={vHeader} prefix="FE'L · " onDone={done} />;
-      return <VerbFill key={k} verb={verb} header={vHeader} prefix="FE'L · " onDone={done} />;
+      if (card.stage >= 2) return <VerbWrite key={k} verb={verb} header={vHeader} prefix={verb.topic === 'adj' ? "SIFAT · " : "FE'L · "} onDone={done} />;
+      if (card.stage === 1 && pairOf(verb)) return <VerbPair key={k} verb={verb} header={vHeader} prefix={verb.topic === 'adj' ? "SIFAT · " : "FE'L · "} onDone={done} />;
+      return <VerbFill key={k} verb={verb} header={vHeader} prefix={verb.topic === 'adj' ? "SIFAT · " : "FE'L · "} onDone={done} />;
     }
     const w = wordById(card.wordId)!;
     const next = (g: Grade) => {

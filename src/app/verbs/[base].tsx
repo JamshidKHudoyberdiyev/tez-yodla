@@ -18,11 +18,11 @@ export default function VerbPage() {
       </Screen>
     );
   }
-  const isNew = verbStatus(state.verbs[verb.base]) === 'new';
+  const isNew = verbStatus(state.verbs[verb.key]) === 'new';
   return (
     <Screen footer={
       <Button title="Mashq qilish" iconRight="arrow-right"
-        onPress={() => router.push({ pathname: '/verb-session', params: isNew ? { mode: 'learn', verb: verb.base } : { mode: 'practice', list: verb.base } })} />
+        onPress={() => router.push({ pathname: '/verb-session', params: isNew ? { mode: 'learn', verb: verb.key } : { mode: 'practice', list: verb.key } })} />
     }>
       <BackHeader />
       <VerbHead verb={verb} />

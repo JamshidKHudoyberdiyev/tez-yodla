@@ -1,19 +1,17 @@
 import { Feather } from '@expo/vector-icons';
-import { router, type Href } from 'expo-router';
-import { useMemo, type ReactNode } from 'react';
+import { router } from 'expo-router';
+import { type ReactNode } from 'react';
 import { Image, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Line } from 'react-native-svg';
-import { PLANT_IMG, PLANT_RATIO, Ring } from '@/components/Art';
+import { Ring } from '@/components/Art';
 import { StreakCard } from '@/components/Streak';
 import { Avatar } from '@/components/Avatar';
 import { Button, IconTile, T, type IconName } from '@/components/ui';
-import { gardenStages } from '@/lib/garden';
 import { capReviews, EVENING_FROM_HOUR, EXTRA_NEW, learnedOn, todayPlan } from '@/lib/plan';
 import { useStore } from '@/lib/store';
 import { activeDraft, draftMinutes, type SessionDraft } from '@/lib/draft';
 import { isDue } from '@/lib/srs';
-import { VERBS, verbStatus } from '@/lib/verbs';
+import { ADJS, VERBS, verbByBase } from '@/lib/verbs';
 import { colors } from '@/lib/theme';
 
 const HERO_BG = require('../../../assets/home/hero-bg.webp');
@@ -52,18 +50,14 @@ export default function Home() {
   const capped = capReviews(plan.reviews, cap, reviewedToday);
   const reviewsLeft = capped.today.length;
   const queued = capped.queued;
-  const moreCount = Math.min(cap, queued);
-  const reviewMinutes = Math.max(1, Math.round(reviewsLeft * 0.25));
   // Kechki mustahkamlash: bugun o'rganilgan so'zlar kechqurun bir ko'rib chiqiladi
   const eveningCount = learnedOn(state.cards, today).length;
   const eveningOn = eveningCount > 0 && state.evening?.day !== today && new Date().getHours() >= EVENING_FROM_HOUR;
-  const garden = useMemo(() => gardenStages(state.cards, today), [state.cards, today]);
-  const gardenTotal = garden.reduce((n, g) => n + g.ids.length, 0);
-  // Noto'g'ri fe'llar: takrorlash bo'lsa — shuni, bo'lmasa progress
-  const verbsDue = Object.values(state.verbs).filter((c) => isDue(c, today)).length;
-  const verbsLearned = VERBS.filter((v) => verbStatus(state.verbs[v.base]) === 'learned').length;
-  const verbsLearning = VERBS.filter((v) => verbStatus(state.verbs[v.base]) === 'learning').length;
-  const verbsSub = verbsLearned + verbsLearning ? `${verbsLearned + verbsLearning} / ${VERBS.length} o'rganildi` : `${VERBS.length} ta fe'l · guruhlab o'rganing`;
+  // Fe'llar va sifatlar: vaqti kelganlari umumiy takrorlashga qo'shiladi
+  const itemsDue = Object.values(state.verbs).filter((c) => isDue(c, today) && verbByBase(c.wordId)).length;
+  const reviewTotal = reviewsLeft + itemsDue;
+  const verbsStarted = VERBS.filter((v) => state.verbs[v.key]).length;
+  const adjStarted = ADJS.filter((v) => state.verbs[v.key]).length;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
@@ -146,76 +140,20 @@ export default function Home() {
             label={`Kechki mustahkamlash: bugungi ${eveningCount} ta so'z. Boshlash`} onPress={() => router.push('/evening')} />
         ) : null}
 
-        {/* Takrorlash */}
-        {reviewsLeft || verbsDue ? (
-          <Row icon="rotate-ccw" tint={colors.blueSoft} accent={colors.blue}
-            title="Takrorlash" sub={`${[reviewsLeft ? `${reviewsLeft} ta so'z` : '', verbsDue ? `${verbsDue} ta fe'l` : ''].filter(Boolean).join(' · ')} · ~${reviewMinutes + Math.round(verbsDue * 0.5)} daq${queued ? ` · navbatda yana ${queued} ta` : ''}`}
-            label={`Takrorlash: ${reviewsLeft} ta so'z, ${verbsDue} ta fe'l. Boshlash`} onPress={() => router.push({ pathname: '/session', params: { only: 'review' } })} />
-        ) : queued ? (
-          <Row icon="rotate-ccw" tint={colors.blueSoft} accent={colors.blue}
-            title={`${reviewedToday} ta takrorlandi`} sub={`Navbatda yana ${queued} ta`} action={`Yana ${moreCount} ta`}
-            label={`Bugungi takrorlash bajarildi. Yana ${moreCount} ta takrorlash`} onPress={() => router.push({ pathname: '/session', params: { only: 'review', more: '1' } })} />
-        ) : null}
-
-        {mistakeCount && state.mistakesDoneDay !== today ? (
-          <Row icon="alert-circle" tint={colors.peach} accent={colors.error}
-            title="Xatolarim" sub={`${mistakeCount} ta so'z · ko'p adashganlaringiz`}
-            label={`Xatolarim: ${mistakeCount} ta so'z. Mashq qilish`} onPress={() => router.push('/mistakes')} />
-        ) : null}
-
         {streak.offer ? <StreakCard info={streak} today={today} onRepair={repairStreak} onRestart={dismissBreak} /> : null}
 
-        {/* Noto'g'ri fe'llar */}
-        <Row icon="repeat" tint={colors.limeSoft} accent={colors.forestText}
-          title="Noto'g'ri fe'llar" sub={verbsSub}
-          label={`Noto'g'ri fe'llar: ${verbsSub}`} onPress={() => router.push('/verbs')} />
-
-        {/* So'zlar bog'i */}
-        <Pressable accessibilityRole="button" accessibilityLabel={`So'zlar bog'i: ${gardenTotal} ta so'z`} onPress={() => router.push('/garden')}
-          style={({ pressed }) => ({ backgroundColor: colors.surface, borderRadius: 24, paddingHorizontal: 14, paddingTop: 14, paddingBottom: 10, gap: 10, opacity: pressed ? 0.9 : 1 })}>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: 4 }}>
-            <T w="extrabold" size={18}>So'zlar bog'i</T>
-            <T w="extrabold" size={13} color={colors.forestText}>{gardenTotal ? `${gardenTotal} so'z →` : "Birinchi so'zlar shu yerda unadi"}</T>
-          </View>
-          <View>
-            <Svg width="100%" height={4} style={{ position: 'absolute', left: 0, right: 0, top: 58 }} {...hidden}>
-              <Line x1="8%" y1={2} x2="92%" y2={2} stroke="#EBC88E" strokeWidth={2.4} strokeDasharray="5 6" />
-            </Svg>
-            <View style={{ flexDirection: 'row' }}>
-              {garden.map((g, i) => {
-                const empty = !g.ids.length;
-                const ph = [26, 38, 48, 52, 52, 52][i];
-                return (
-                  <View key={g.key} style={{ flex: 1, alignItems: 'center', gap: 4 }} accessibilityLabel={`${g.title}: ${g.ids.length}`}>
-                    <View style={{ width: 52, height: 66, alignItems: 'center', justifyContent: 'flex-end' }}>
-                      <View style={{ position: 'absolute', bottom: 0, width: 48, height: 14, borderRadius: 24, backgroundColor: '#F6E3BE' }} />
-                      <Image source={PLANT_IMG[i]} {...hidden} resizeMode="contain" style={{ width: ph * PLANT_RATIO[i], height: ph, marginBottom: 7, opacity: empty ? 0.5 : 1 }} />
-                      {empty ? (
-                        <View style={{ position: 'absolute', bottom: 8, width: 24, height: 24, borderRadius: 12, backgroundColor: '#666B66', borderWidth: 2, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
-                          <Feather name="lock" size={11} color="#FFFFFF" />
-                        </View>
-                      ) : null}
-                    </View>
-                    <T w="extrabold" size={15} color={empty ? colors.faint : colors.ink}>{g.ids.length}</T>
-                  </View>
-                );
-              })}
-            </View>
-          </View>
-        </Pressable>
-
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {([
-            { icon: 'book-open-variant', bg: '#E4EDFB', fg: '#1F55A8', label: 'Matndan', href: { pathname: '/add', params: { tab: 'text' } } },
-            { icon: 'gamepad-variant-outline', bg: '#F1E8FB', fg: '#6B3FA8', label: "O'yinlar", href: '/games' },
-            { icon: 'calendar-blank-outline', bg: '#F6EAD7', fg: '#8F4A12', label: 'Hafta', href: '/weekly' },
-          ] as { icon: string; bg: string; fg: string; label: string; href: Href }[]).map((a) => (
-            <Pressable key={a.label} accessibilityRole="button" accessibilityLabel={a.label} onPress={() => router.push(a.href)}
-              style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 48, paddingHorizontal: 6, borderRadius: 18, backgroundColor: colors.surface, opacity: pressed ? 0.85 : 1 })}>
-              <IconTile mdi={a.icon} bg={a.bg} fg={a.fg} size={28} />
-              <T w="extrabold" size={14} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ flexShrink: 1 }}>{a.label}</T>
-            </Pressable>
-          ))}
+        {/* Bo'limlar: so'zlar, fe'llar, sifatlar va boshqalar — 2 ustunli kartochkalar */}
+        <T w="bold" size={12} color={colors.muted} style={{ letterSpacing: 1, marginLeft: 4, marginTop: 4 }}>BO'LIMLAR</T>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 }}>
+          <Tile icon="rotate-ccw" tone="blue" title="Takrorlash" badge={reviewTotal ? String(reviewTotal) : undefined} badgeColor={colors.blue}
+            sub={reviewTotal ? [reviewsLeft ? `${reviewsLeft} so'z` : '', itemsDue ? `${itemsDue} fe'l/sifat` : ''].filter(Boolean).join(' · ') : queued ? `Navbatda yana ${queued} ta` : 'Bugun hammasi tayyor'}
+            onPress={() => (reviewTotal ? router.push({ pathname: '/session', params: { only: 'review' } }) : queued ? router.push({ pathname: '/session', params: { only: 'review', more: '1' } }) : router.push('/session'))} />
+          <Tile icon="book-open" title="Noto'g'ri fe'llar" sub={verbsStarted ? `${verbsStarted} / ${VERBS.length}` : `${VERBS.length} ta fe'l`} onPress={() => router.push('/verbs')} />
+          <Tile icon="bar-chart-2" title="Sifat darajalari" sub={adjStarted ? `${adjStarted} / ${ADJS.length}` : 'good · better · best'} badge={adjStarted ? undefined : 'Yangi'}
+            onPress={() => router.push({ pathname: '/verbs', params: { t: 'adj' } })} />
+          <Tile icon="alert-circle" tone="peach" title="Xatolarim" sub={mistakeCount ? `${mistakeCount} ta so'z` : "Xato yo'q"} onPress={() => router.push('/mistakes')} />
+          <Tile mdi="gamepad-variant-outline" title="O'yinlar" sub="So'zlar bilan o'ynang" onPress={() => router.push('/games')} />
+          <Tile icon="plus" title="So'z qo'shish" sub="matn yoki rasmdan" onPress={() => router.push('/add')} />
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -298,6 +236,29 @@ function Row({ icon, tint, accent, title, sub, action, label, onPress }: {
             <Feather name="chevron-right" size={18} color={accent} />
           </View>
         )}
+      </View>
+    </Pressable>
+  );
+}
+
+/** Bo'lim kartochkasi (2 ustun): belgi, nom, holat; burchakda son yoki «Yangi» */
+function Tile({ icon, mdi, tone = 'green', title, sub, badge, badgeColor, onPress }: {
+  icon?: IconName; mdi?: string; tone?: 'green' | 'blue' | 'peach'; title: string; sub: string; badge?: string; badgeColor?: string; onPress: () => void;
+}) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${title}: ${sub}${badge ? `, ${badge}` : ''}`} onPress={onPress}
+      style={({ pressed }) => ({ width: '48%', minHeight: 124, borderRadius: 24, backgroundColor: colors.surface, padding: 14, justifyContent: 'space-between', opacity: pressed ? 0.88 : 1 })}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+        <IconTile icon={icon} mdi={mdi} tone={tone} size={44} />
+        {badge ? (
+          <View style={{ minWidth: 26, height: 24, paddingHorizontal: 8, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: badgeColor ?? colors.lime }}>
+            <T w="extrabold" size={badgeColor ? 13 : 11.5} color={badgeColor ? '#FFFFFF' : colors.limeInk}>{badge}</T>
+          </View>
+        ) : null}
+      </View>
+      <View style={{ marginTop: 14 }}>
+        <T w="extrabold" size={16} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>{title}</T>
+        <T size={12.5} color={colors.muted} numberOfLines={1}>{sub}</T>
       </View>
     </Pressable>
   );

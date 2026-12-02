@@ -12,7 +12,7 @@ import { Flame, FreezeChip } from '@/components/Streak';
 import { useStore } from '@/lib/store';
 import { colors, themed } from '@/lib/theme';
 import { VerbStatsBar, WeekPill } from '@/components/VerbParts';
-import { VERBS, verbStats } from '@/lib/verbs';
+import { TOPICS, verbStats, type TopicId, type VerbStats } from '@/lib/verbs';
 
 const WEEKDAYS = ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh'];
 
@@ -26,6 +26,7 @@ export default function Stats() {
   const fresh = Math.max(0, totalInDecks - s.learned);
   const garden = useMemo(() => gardenStages(state.cards, today), [state.cards, today]);
   const vs = useMemo(() => verbStats(state.verbs, state.verbMistakes, state.verbAnswers ?? [], today), [state.verbs, state.verbMistakes, state.verbAnswers, today]);
+  const as = useMemo(() => verbStats(state.verbs, state.verbMistakes, state.verbAnswers ?? [], today, 'adj'), [state.verbs, state.verbMistakes, state.verbAnswers, today]);
   const r = useMemo(() => retention(state.reviewLog ?? [], today), [state.reviewLog, today]);
   const enough = r.n >= 10;
   const trend = enough && r.pct !== null && r.prevPct !== null ? r.pct - r.prevPct : null;
@@ -153,30 +154,10 @@ export default function Stats() {
           </View>
         </Pressable>
 
-        {/* Noto'g'ri fe'llar */}
-        <Pressable accessibilityRole="button" accessibilityLabel={`Noto'g'ri fe'llar: ${vs.started} / ${VERBS.length}. Bo'limni ochish`} onPress={() => router.push('/verbs')}
-          style={({ pressed }) => ({ backgroundColor: colors.surface, borderRadius: 26, padding: 16, gap: 12, opacity: pressed ? 0.9 : 1 })}>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
-            <H2>Noto'g'ri fe'llar</H2>
-            <T w="bold" size={12} color={colors.forestText}>Bo'limga →</T>
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
-            <T w="extrabold" size={26}>{vs.started}</T>
-            <T w="semibold" size={14} color={colors.faint} style={{ flex: 1 }}>/ {VERBS.length}</T>
-            <WeekPill n={vs.week} />
-          </View>
-          <VerbStatsBar st={vs} />
-          <T size={12.5} color={colors.muted}><T w="extrabold" size={12.5}>{vs.strong}</T> mustahkam   <T w="extrabold" size={12.5}>{vs.growing}</T> takrorlashda   <T w="extrabold" size={12.5}>{vs.hard}</T> qiyin</T>
-          {vs.accuracy !== null || vs.hardest ? (
-            <View style={{ paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.divider }}>
-              <T size={13} color={colors.muted}>
-                {vs.accuracy !== null ? <>Aniqlik <T w="extrabold" size={13}>{vs.accuracy}%</T></> : null}
-                {vs.accuracy !== null && vs.hardest ? ' · ' : ''}
-                {vs.hardest ? <>eng qiyini: <T w="extrabold" size={13}>{vs.hardest.base} · {vs.hardest.past}</T></> : null}
-              </T>
-            </View>
-          ) : null}
-        </Pressable>
+        {/* Noto'g'ri fe'llar va sifat darajalari */}
+        {(['verbs', 'adj'] as const).map((id) => (
+          <TopicCard key={id} id={id} st={id === 'verbs' ? vs : as} />
+        ))}
 
         <Card style={{ gap: 6 }}>
           <H2>Qiyin so'zlar</H2>
@@ -194,5 +175,37 @@ export default function Stats() {
         </Card>
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+/** Fe'llar / sifatlar kartasi: o'rganildi, holatlar chizig'i, aniqlik va eng qiyini */
+function TopicCard({ id, st }: { id: TopicId; st: VerbStats }) {
+  const tp = TOPICS[id];
+  const total = tp.items.length;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${tp.title}: ${st.started} / ${total}. Bo'limni ochish`}
+      onPress={() => router.push({ pathname: '/verbs', params: id === 'adj' ? { t: 'adj' } : {} })}
+      style={({ pressed }) => ({ backgroundColor: colors.surface, borderRadius: 26, padding: 16, gap: 12, opacity: pressed ? 0.9 : 1 })}>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+        <H2>{tp.title}</H2>
+        <T w="bold" size={12} color={colors.forestText}>Bo'limga →</T>
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+        <T w="extrabold" size={26}>{st.started}</T>
+        <T w="semibold" size={14} color={colors.faint} style={{ flex: 1 }}>/ {total}</T>
+        <WeekPill n={st.week} />
+      </View>
+      <VerbStatsBar st={st} total={total} />
+      <T size={12.5} color={colors.muted}><T w="extrabold" size={12.5}>{st.strong}</T> mustahkam   <T w="extrabold" size={12.5}>{st.growing}</T> takrorlashda   <T w="extrabold" size={12.5}>{st.hard}</T> qiyin</T>
+      {st.accuracy !== null || st.hardest ? (
+        <View style={{ paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.divider }}>
+          <T size={13} color={colors.muted}>
+            {st.accuracy !== null ? <>Aniqlik <T w="extrabold" size={13}>{st.accuracy}%</T></> : null}
+            {st.accuracy !== null && st.hardest ? ' · ' : ''}
+            {st.hardest ? <>eng qiyini: <T w="extrabold" size={13}>{st.hardest.base} · {st.hardest.past}</T></> : null}
+          </T>
+        </View>
+      ) : null}
+    </Pressable>
   );
 }

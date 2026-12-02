@@ -13,26 +13,26 @@ import { FillStep, LearnStep, PairStep, PastStep, WriteStep } from '@/components
 import { GROUP_SIZE, isDue } from '@/lib/srs';
 import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
-import { pairOf, verbByBase, verbsOf, verbStatus, type Verb } from '@/lib/verbs';
+import { pairOf, TOPICS, verbByBase, verbsOf, verbStatus, type TopicId, type Verb } from '@/lib/verbs';
 
 type Mode = 'learn' | 'review' | 'hard' | 'practice';
 type Step = 'learn' | 'past' | 'fill' | 'pair' | 'write';
-const TITLE: Record<Step, string> = { learn: 'Tanishish', past: "O'tgan shakl", fill: 'Gaplar', pair: 'Juftlik', write: 'Yozish' };
+const titleOf = (s: Step, t: TopicId) => ({ learn: 'Tanishish', past: TOPICS[t].pastStep, fill: 'Gaplar', pair: TOPICS[t].pairStep, write: 'Yozish' })[s];
 
 /**
- * Noto'g'ri fe'llar mashg'uloti.
+ * Noto'g'ri fe'llar / sifat darajalari mashg'uloti (fe'l yoki sifat — elementning o'zidan aniqlanadi).
  * O'rganish: Tanishish → O'tgan shakl (yozish) → Gaplar → Juftlik (chalkash juftligi bo'lsa) → Yozish.
  * Takrorlash / Qiyinlar / Mashq: Gaplar → Juftlik → Yozish.
  */
 export default function VerbSession() {
-  const p = useLocalSearchParams<{ mode?: string; verb?: string; group?: string; list?: string }>();
+  const p = useLocalSearchParams<{ mode?: string; verb?: string; group?: string; list?: string; t?: string }>();
   const mode: Mode = p.mode === 'review' || p.mode === 'hard' || p.mode === 'practice' ? p.mode : 'learn';
   const { state, today, learnVerbs, reviewVerb, noteVerb, logVerbs, track, streak } = useStore();
   // Mashg'ulot boshidagi streak: yakunda «kun sanaldimi» shu bilan solishtiriladi
   const streakBefore = useRef(streak);
 
   const [verbs] = useState<Verb[]>(() => {
-    const isNew = (v: Verb) => verbStatus(state.verbs[v.base]) === 'new';
+    const isNew = (v: Verb) => verbStatus(state.verbs[v.key]) === 'new';
     const byBase = (b: string) => verbByBase(b);
     if (mode === 'learn') {
       const v = p.verb ? byBase(String(p.verb)) : undefined;
@@ -42,7 +42,8 @@ export default function VerbSession() {
     if (mode === 'review') {
       return Object.values(state.verbs).filter((c) => isDue(c, today)).sort((a, b) => a.due - b.due).map((c) => byBase(c.wordId)).filter((v): v is Verb => !!v).slice(0, 10);
     }
-    const bases = mode === 'hard' ? Object.keys(state.verbMistakes) : String(p.list ?? '').split(',');
+    const tp: TopicId = p.t === 'adj' ? 'adj' : 'verbs';
+    const bases = mode === 'hard' ? Object.keys(state.verbMistakes).filter((k) => verbByBase(k)?.topic === tp) : String(p.list ?? '').split(',');
     return bases.map(byBase).filter((v): v is Verb => !!v).slice(0, 10);
   });
 
@@ -59,20 +60,20 @@ export default function VerbSession() {
   const saved = useRef(false);
 
   const step = steps[stepIdx];
-  const itemsFor = (s: Step, kn = known) => verbs.filter((v) => (s === 'learn' || !kn.includes(v.base)) && (s !== 'pair' || pairOf(v)));
+  const itemsFor = (s: Step, kn = known) => verbs.filter((v) => (s === 'learn' || !kn.includes(v.key)) && (s !== 'pair' || pairOf(v)));
   const items = step ? itemsFor(step) : [];
   const verb = items[item];
 
   const finish = (kn: string[], wr: string[]) => {
     if (saved.current) return;
     saved.current = true;
-    if (mode === 'learn') learnVerbs(verbs.filter((v) => !kn.includes(v.base)).map((v) => v.base), kn, wr);
+    if (mode === 'learn') learnVerbs(verbs.filter((v) => !kn.includes(v.key)).map((v) => v.key), kn, wr);
     for (const v of verbs) {
-      if (kn.includes(v.base)) continue;
-      const ok = !wr.includes(v.base);
-      if (mode === 'review') reviewVerb(v.base, ok);
-      if (!ok) noteVerb(v.base, false);
-      else if (state.verbMistakes[v.base]) noteVerb(v.base, true);
+      if (kn.includes(v.key)) continue;
+      const ok = !wr.includes(v.key);
+      if (mode === 'review') reviewVerb(v.key, ok);
+      if (!ok) noteVerb(v.key, false);
+      else if (state.verbMistakes[v.key]) noteVerb(v.key, true);
     }
     if (mode === 'hard' || mode === 'practice') logVerbs(verbs.length);
     track('verbs_session', { mode, count: verbs.length, wrong: wr.length });
@@ -87,7 +88,7 @@ export default function VerbSession() {
     finish(kn, wr);
   };
   const answered = (ok: boolean) => {
-    const wr = ok || wrong.includes(verb.base) ? wrong : [...wrong, verb.base];
+    const wr = ok || wrong.includes(verb.key) ? wrong : [...wrong, verb.key];
     setWrong(wr);
     next(known, wr);
   };
@@ -97,7 +98,7 @@ export default function VerbSession() {
       <Screen footer={<Button title="Orqaga" variant="outline" onPress={() => router.back()} />}>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 }}>
           <Feather name="check-circle" size={40} color={colors.forestText} />
-          <T w="extrabold" size={20}>{mode === 'review' ? "Bugun takrorlash yo'q" : mode === 'hard' ? "Qiyin fe'llar yo'q" : "Bu guruhda yangi fe'l qolmadi"}</T>
+          <T w="extrabold" size={20}>{mode === 'review' ? "Bugun takrorlash yo'q" : mode === 'hard' ? 'Qiyinlar ro\'yxati bo\'sh' : 'Bu guruhda yangi narsa qolmadi'}</T>
         </View>
       </Screen>
     );
@@ -116,14 +117,14 @@ export default function VerbSession() {
           </View>
         ))}
       </View>
-      <T size={13.5} color={colors.inkSoft}>{TITLE[step]} · {stepIdx + 1}/{steps.length}</T>
+      <T size={13.5} color={colors.inkSoft}>{titleOf(step, verb.topic)} · {stepIdx + 1}/{steps.length}</T>
     </View>
   );
 
-  const key = `${step}-${verb.base}`;
+  const key = `${step}-${verb.key}`;
   if (step === 'learn') {
     return <LearnStep key={key} verb={verb} header={header}
-      onKnown={() => { const kn = [...known, verb.base]; setKnown(kn); next(kn); }} onNext={() => next()} />;
+      onKnown={() => { const kn = [...known, verb.key]; setKnown(kn); next(kn); }} onNext={() => next()} />;
   }
   if (step === 'past') return <PastStep key={key} verb={verb} header={header} onDone={answered} />;
   if (step === 'fill') return <FillStep key={key} verb={verb} header={header} onDone={answered} />;
@@ -136,14 +137,15 @@ function Done({ mode, verbs, known, wrong, group, before }: { mode: Mode; verbs:
   const { state, streak: after, today } = useStore();
   const counted = !before.todayDone && after.todayDone;
   const milestone = counted && MILESTONES.includes(after.current) ? after.current : null;
-  const learned = verbs.filter((v) => !known.includes(v.base));
-  const more = mode === 'learn' ? verbsOf(group).filter((v) => !state.verbs[v.base]).length : 0;
+  const learned = verbs.filter((v) => !known.includes(v.key));
+  const more = mode === 'learn' ? verbsOf(group).filter((v) => !state.verbs[v.key]).length : 0;
   const allKnown = mode === 'learn' && !learned.length;
-  const title = allKnown ? `${known.length} ta fe'l bilaman` : mode === 'learn' ? `${learned.length} ta fe'l ekildi` : mode === 'review' ? `${verbs.length} ta fe'l takrorlandi` : 'Mashq tugadi';
+  const unit = TOPICS[verbs[0].topic].unit;
+  const title = allKnown ? `${known.length} ta ${unit} bilaman` : mode === 'learn' ? `${learned.length} ta ${unit} ekildi` : mode === 'review' ? `${verbs.length} ta ${unit} takrorlandi` : 'Mashq tugadi';
   const sub = allKnown ? 'Ular takrorlashda kam chiqadi' : mode === 'learn' ? 'Ertaga birinchi takrorlash' : wrong.length ? 'Xato qilinganlari tezroq qaytadi' : 'Hammasi to\'g\'ri!';
   const ok = learned.length - wrong.length;
   const nextFive = () => router.replace({ pathname: '/verb-session', params: { mode: 'learn', group, k: String(Date.now()) } });
-  const summary = allKnown ? '' : mode === 'learn' ? `Bugun ${learned.length} ta fe'l o'rgandingiz.` : `${verbs.length} ta fe'l mashq qilindi.`;
+  const summary = allKnown ? '' : mode === 'learn' ? `Bugun ${learned.length} ta ${unit} o'rgandingiz.` : `${verbs.length} ta ${unit} mashq qilindi.`;
   return (
     <Screen footer={
       <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -184,14 +186,14 @@ function Done({ mode, verbs, known, wrong, group, before }: { mode: Mode; verbs:
           </View>
         </View>
       ) : null}
-      <SectionLabel>Fe'llar</SectionLabel>
+      <SectionLabel>{verbs[0].topic === 'adj' ? 'Sifatlar' : "Fe'llar"}</SectionLabel>
       <Group>
         {verbs.map((v, i) => {
-          const isKnown = known.includes(v.base);
-          const bad = wrong.includes(v.base);
+          const isKnown = known.includes(v.key);
+          const bad = wrong.includes(v.key);
           const pill = isKnown ? { t: 'bilaman', bg: colors.surfaceMuted, fg: colors.muted } : bad ? { t: 'qiyinroq', bg: colors.peach, fg: colors.error } : { t: mode === 'learn' ? 'ertaga' : "to'g'ri", bg: colors.limeSoft, fg: colors.forestText };
           return (
-            <Pressable key={v.base} accessibilityRole="button" onPress={() => router.push({ pathname: '/verbs/[base]', params: { base: v.base } })}
+            <Pressable key={v.key} accessibilityRole="button" onPress={() => router.push({ pathname: '/verbs/[base]', params: { base: v.key } })}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50, paddingHorizontal: 16, borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider }}>
               <View style={{ flex: 1, minWidth: 0 }}><FormsLine verb={v} size={15} /></View>
               <View style={{ height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: pill.bg, justifyContent: 'center' }}>

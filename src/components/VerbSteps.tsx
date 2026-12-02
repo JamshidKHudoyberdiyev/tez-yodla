@@ -9,7 +9,7 @@ import { formMatches } from '@/lib/games';
 import { speakTts, speakTtsSequence, stopSpeech } from '@/lib/speech';
 import { useStore } from '@/lib/store';
 import { colors, font } from '@/lib/theme';
-import { chipsOf, first, formOk, formsOf, pairOf, sentencesOf, type Verb } from '@/lib/verbs';
+import { chipsOf, first, formOk, formsOf, pairOf, sentencesOf, topicOf, type Verb } from '@/lib/verbs';
 
 /** Noto'g'ri fe'llar mashqlari: o'rganishda (verb-session) va umumiy takrorlashda (session) ishlatiladi. */
 
@@ -63,7 +63,7 @@ export function LearnStep({ verb, header, onKnown, onNext }: { verb: Verb; heade
       </View>
     }>
       {header}
-      <VerbHead verb={verb} label="YANGI FE'L" />
+      <VerbHead verb={verb} label={topicOf(verb).newLabel} />
       <VerbExamples verb={verb} />
     </Screen>
   );
@@ -92,13 +92,13 @@ export function PastStep({ verb, header, onDone }: { verb: Verb; header: ReactNo
       {header}
       <View style={{ backgroundColor: colors.surface, borderRadius: 26, padding: 20, gap: 8 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <View style={{ flex: 1 }}><Label>O'TGAN SHAKLINI YOZING</Label></View>
+          <View style={{ flex: 1 }}><Label>{topicOf(verb).pastPrompt}</Label></View>
           <Speaker texts={[verb.base]} size={40} label="Fe'lni eshitish" />
         </View>
         <T w="extrabold" size={30} color={colors.forestText} style={{ textAlign: 'center' }} numberOfLines={2} adjustsFontSizeToFit>{verb.uz}</T>
         <T size={16} color={colors.muted} style={{ textAlign: 'center' }}>{verb.base} → <T w="extrabold" size={16}>?</T></T>
         <TextInput value={text} onChangeText={setText} editable={result === null} autoFocus autoCapitalize="none" autoCorrect={false} spellCheck={false}
-          returnKeyType="done" onSubmitEditing={check} placeholder={verb.past.includes('/') ? "o'tgan shakl" : `${target.length} ta harf`} placeholderTextColor={colors.placeholder} accessibilityLabel="O'tgan shakl"
+          returnKeyType="done" onSubmitEditing={check} placeholder={verb.past.includes('/') ? topicOf(verb).pastStep.toLowerCase() : `${target.length} ta harf`} placeholderTextColor={colors.placeholder} accessibilityLabel={topicOf(verb).pastStep}
           style={{ marginTop: 10, height: 64, borderRadius: 18, borderWidth: 2, textAlign: 'center', fontFamily: font.bold, fontSize: 24,
             color: result === null ? colors.ink : result ? colors.forestText : colors.wrongInk,
             borderColor: result === null ? (text ? colors.forest : colors.line) : result ? colors.lime : colors.wrong,
@@ -111,7 +111,7 @@ export function PastStep({ verb, header, onDone }: { verb: Verb; header: ReactNo
 // ——— 3. Gaplarni to'ldirish ———
 export function FillStep({ verb, header, onDone, prefix = '' }: { verb: Verb; header: ReactNode; onDone: (ok: boolean) => void; /** Takrorlashda: «FE'L · » */ prefix?: string }) {
   useStopOnLeave();
-  const sents = useMemo(() => sentencesOf(verb.base), [verb]);
+  const sents = useMemo(() => sentencesOf(verb), [verb]);
   const chips = useMemo(() => shuffle(chipsOf(verb)).map((t, id) => ({ id, t })), [verb]);
   const [blanks, setBlanks] = useState<(number | null)[]>(() => sents.map(() => null));
   const [result, setResult] = useState<boolean[] | null>(null);
@@ -208,7 +208,7 @@ export function PairStep({ verb, header, onDone, prefix = '' }: { verb: Verb; he
     <Screen footer={footer} {...sheet(result)}>
       {header}
       <View style={{ backgroundColor: colors.surface, borderRadius: 26, padding: 20, gap: 10 }}>
-        <Label>{`${prefix}CHALKASH JUFTLIK`}</Label>
+        <Label>{`${prefix}${topicOf(verb).pairPrompt}`}</Label>
         <T size={23} style={{ lineHeight: 34 }}>{s.before}<T w="extrabold" size={23} color={result === null ? colors.faint : result ? colors.forestText : colors.wrongInk}>{blank}</T>{s.after}</T>
         <T size={14} color={colors.muted}>{s.uz}</T>
       </View>
@@ -252,7 +252,7 @@ export function WriteStep({ verb, header, onDone, prefix = '' }: { verb: Verb; h
     <View style={{ flex: 1, gap: 6, alignItems: 'center' }}>
       <TextInput ref={last ? partRef : undefined} value={val} onChangeText={set} editable={!r} autoCapitalize="none" autoCorrect={false} spellCheck={false}
         returnKeyType={last ? 'done' : 'next'} onSubmitEditing={() => (last ? check() : partRef.current?.focus())} blurOnSubmit={last}
-        placeholder={label === "O'TGAN" ? "o'tgan" : 'III shakl'} placeholderTextColor={colors.placeholder} accessibilityLabel={label}
+        placeholder={label.charAt(0) + label.slice(1).toLowerCase()} placeholderTextColor={colors.placeholder} accessibilityLabel={label}
         style={{ alignSelf: 'stretch', height: 60, borderRadius: 16, borderWidth: 2, textAlign: 'center', fontFamily: font.bold, fontSize: 20,
           color: res === undefined ? colors.ink : res ? colors.forestText : colors.wrongInk,
           borderColor: res === undefined ? (val ? colors.forest : colors.line) : res ? colors.lime : colors.wrong,
@@ -265,14 +265,14 @@ export function WriteStep({ verb, header, onDone, prefix = '' }: { verb: Verb; h
       {header}
       <View style={{ backgroundColor: colors.surface, borderRadius: 26, padding: 20, gap: 8 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <View style={{ flex: 1 }}><Label>{`${prefix}SHAKLLARINI YOZING`}</Label></View>
+          <View style={{ flex: 1 }}><Label>{`${prefix}${topicOf(verb).writePrompt}`}</Label></View>
           <Speaker texts={[verb.base]} size={40} label="Fe'lni eshitish" />
         </View>
         <T w="extrabold" size={32} color={colors.forestText} style={{ textAlign: 'center' }} numberOfLines={2} adjustsFontSizeToFit>{verb.uz}</T>
         <T size={16} color={colors.muted} style={{ textAlign: 'center' }}>{verb.base} → ? → ?</T>
         <View style={{ flexDirection: 'row', gap: 12, marginTop: 10 }}>
-          {box(past, setPast, "O'TGAN", r?.past, false)}
-          {box(part, setPart, 'III SHAKL', r?.part, true)}
+          {box(past, setPast, topicOf(verb).labels[1], r?.past, false)}
+          {box(part, setPart, topicOf(verb).labels[2], r?.part, true)}
         </View>
       </View>
     </Screen>

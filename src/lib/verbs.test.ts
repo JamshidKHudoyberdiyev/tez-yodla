@@ -1,10 +1,10 @@
-import { chipsOf, chunksOf, first, formOk, GROUPS, groupOf, pairOf, searchVerbs, sentencesOf, VERBS, verbsOf, verbStats, verbStatus } from './verbs';
+import { ADJ_GROUPS, ADJS, chipsOf, chunksOf, first, formOk, GROUPS, groupOf, pairOf, searchVerbs, sentencesOf, verbByBase, VERBS, verbsOf, verbStats, verbStatus } from './verbs';
 import { newCard } from './srs';
 
 describe('verbs', () => {
   it('har bir fe\'lda 3 ta gap bor va gapdagi so\'z shu shakl', () => {
     for (const v of VERBS) {
-      const s = sentencesOf(v.base);
+      const s = sentencesOf(v);
       expect(s).toHaveLength(3);
       s.forEach((x, i) => {
         const full = [v.base, v.past, v.part][i];
@@ -59,5 +59,42 @@ describe('verbs', () => {
     expect(st).toMatchObject({ started: 3, strong: 1, growing: 0, hard: 2, week: 2, accuracy: 75 });
     expect(st.hardest?.base).toBe('cut');
     expect(verbStats({}, {}, [], 100).accuracy).toBeNull();
+  });
+});
+
+describe('sifat darajalari', () => {
+  it('har bir sifatda 3 ta gap, belgilangan so\'z shu daraja', () => {
+    for (const v of ADJS) {
+      const s = sentencesOf(v);
+      expect(s).toHaveLength(3);
+      s.forEach((x, i) => {
+        expect([v.base, v.past, v.part][i].split('/')).toContain(x.word);
+        expect(x.text).not.toContain('*');
+      });
+    }
+  });
+  it('guruhlar hammasini qamraydi, kalitlar ajralgan', () => {
+    expect(ADJ_GROUPS.reduce((n, g) => n + verbsOf(g.id).length, 0)).toBe(ADJS.length);
+    expect(new Set(ADJS.map((v) => v.key)).size).toBe(ADJS.length);
+    expect(verbByBase('adj:good')?.past).toBe('better');
+    expect(verbByBase('good')).toBeUndefined();
+    expect(verbByBase('go')?.topic).toBe('verbs');
+  });
+  it('juftlik, chiplar va javob tekshirish', () => {
+    const good = verbByBase('adj:good')!;
+    expect(pairOf(good)?.other).toBe('more good');
+    expect(chipsOf(good)).toEqual(expect.arrayContaining(['better', 'best', 'gooder']));
+    const beautiful = verbByBase('adj:beautiful')!;
+    expect(pairOf(beautiful)?.other).toBe('beautifuler');
+    expect(formOk(beautiful, 1, '  More   beautiful ', 'more beautiful')).toBe(true);
+    expect(formOk(verbByBase('adj:far')!, 2, 'furthest', 'farthest')).toBe(true);
+    expect(searchVerbs('yaxshi', 'adj').map((v) => v.base)).toContain('good');
+    expect(searchVerbs('yaxshi', 'verbs').every((v) => v.topic === 'verbs')).toBe(true);
+  });
+  it('statistika mavzu bo\'yicha ajraladi', () => {
+    const c = (b: string) => ({ ...newCard(b), state: 'review' as const, stage: 2, learnedOn: 100 });
+    const cards = { buy: c('buy'), 'adj:good': c('adj:good'), 'adj:big': c('adj:big') };
+    expect(verbStats(cards, {}, [], 100).started).toBe(1);
+    expect(verbStats(cards, {}, [], 100, 'adj').started).toBe(2);
   });
 });
