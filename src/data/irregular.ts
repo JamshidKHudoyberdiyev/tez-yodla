@@ -3,7 +3,7 @@ export type Irregular = [string, string, string, string];
 
 export const IRREGULAR: Irregular[] = [
   ['be', 'was/were', 'been', "bo'lmoq"],
-  ['become', 'became', 'become', "bo'lib qolmoq"],
+  ['become', 'became', 'become', "bo'lmoq, bo'lib qolmoq"],
   ['begin', 'began', 'begun', 'boshlamoq'],
   ['bite', 'bit', 'bitten', 'tishlamoq'],
   ['blow', 'blew', 'blown', 'esmoq, puflamoq'],
@@ -54,7 +54,7 @@ export const IRREGULAR: Irregular[] = [
   ['let', 'let', 'let', 'ruxsat bermoq'],
   ['lie', 'lay', 'lain', 'yotmoq'],
   ['lose', 'lost', 'lost', "yo'qotmoq"],
-  ['make', 'made', 'made', 'yasamoq'],
+  ['make', 'made', 'made', 'qilmoq, yasamoq'],
   ['mean', 'meant', 'meant', "anglatmoq"],
   ['meet', 'met', 'met', 'uchrashmoq'],
   ['pay', 'paid', 'paid', "to'lamoq"],
@@ -68,7 +68,7 @@ export const IRREGULAR: Irregular[] = [
   ['see', 'saw', 'seen', "ko'rmoq"],
   ['sell', 'sold', 'sold', 'sotmoq'],
   ['send', 'sent', 'sent', 'yubormoq'],
-  ['set', 'set', 'set', "o'rnatmoq"],
+  ['set', 'set', 'set', "qo'ymoq, o'rnatmoq"],
   ['shake', 'shook', 'shaken', 'silkitmoq'],
   ['shine', 'shone', 'shone', 'porlamoq'],
   ['shoot', 'shot', 'shot', 'otmoq'],
@@ -91,7 +91,7 @@ export const IRREGULAR: Irregular[] = [
   ['throw', 'threw', 'thrown', 'otmoq, tashlamoq'],
   ['understand', 'understood', 'understood', 'tushunmoq'],
   ['wake', 'woke', 'woken', "uyg'onmoq"],
-  ['wear', 'wore', 'worn', 'kiymoq'],
+  ['wear', 'wore', 'worn', 'kiymoq, taqmoq'],
   ['win', 'won', 'won', 'yutmoq'],
   ['write', 'wrote', 'written', 'yozmoq'],
 ];
