@@ -1,7 +1,7 @@
 import { ADJ_EXAMPLES, ADJECTIVES, type AdjGroupId } from '../data/adjectives';
 import { IRREGULAR } from '../data/irregular';
 import { VERB_EXAMPLES } from '../data/verbExamples';
-import { isDue, type Card } from './srs';
+import { isDue, normalize, type Card } from './srs';
 
 /**
  * Uch shaklli mavzular: noto'g'ri fe'llar (buy · bought · bought) va sifat darajalari (good · better · best).
@@ -206,9 +206,8 @@ export function pairOf(v: Verb): VerbPair | null {
   const s = sentencesOf(v)[1];
   if (!s) return null;
   if (v.topic === 'adj') {
-    // Eng ko'p uchraydigan xato: «more good», «beautifuler»
-    const other = v.group === 'adj-more' ? v.base + 'er' : 'more ' + v.base;
-    return { sentence: s, answer: s.word, other, answerNote: 'qiyosiy daraja', otherNote: 'bunday deyilmaydi' };
+    // O'quvchilarning haqiqiy xatosi: «more taller», «more better», «biger», «happyer», «beautifuler»
+    return { sentence: s, answer: s.word, other: adjWrong(v)[0], answerNote: 'qiyosiy daraja', otherNote: 'bunday deyilmaydi' };
   }
   const p = first(v.past);
   const q = first(v.part);
@@ -228,8 +227,7 @@ export function chipsOf(v: Verb): string[] {
   const s = sentencesOf(v);
   const chips = s.map((x) => x.word);
   if (v.topic === 'adj') {
-    const wrong = v.group === 'adj-more' ? [v.base + 'er', v.base + 'est'] : v.group === 'adj-irr' ? [v.base + 'er', 'most ' + v.base] : ['more ' + v.base, 'most ' + v.base];
-    for (const w of wrong) if (!chips.includes(w)) chips.push(w);
+    for (const w of adjWrong(v)) if (!chips.includes(w)) chips.push(w);
     return chips;
   }
   const reg = regularOf(v.base);
@@ -242,7 +240,7 @@ export function chipsOf(v: Verb): string[] {
 
 /** Javob to'g'rimi: aynan gapdagi so'z yoki shu shaklning boshqa varianti (learnt/learned) */
 export function formOk(v: Verb, form: 0 | 1 | 2, answer: string, expected: string): boolean {
-  const a = answer.trim().toLowerCase().replace(/\s+/g, ' ');
+  const a = answer.trim().toLowerCase().replace(/\s+/g, ' ').replace(v.topic === 'adj' && form === 2 ? /^the / : /^$/, '');
   if (a === expected.toLowerCase()) return true;
   const full = [v.base, v.past, v.part][form];
   return full.split('/').some((f) => f.toLowerCase() === a);
@@ -341,4 +339,48 @@ export function topicTasks(topic: TopicId, cards: Record<string, Card>, mistakes
   }
   if (hard || hardDone) out.push({ id: 'hard', done: hardDone, count: hard });
   return out;
+}
+
+/**
+ * Sifat guruhiga mos «haqiqiy» xato shakllar (chalg'ituvchi va «To'g'ri shakl» mashqi uchun):
+ *   tall → more taller · nice → nicer o'rniga niceer · happy → happyer · big → biger · good → more better · beautiful → beautifuler
+ */
+export function adjWrong(v: Verb): string[] {
+  const b = v.base;
+  const c = first(v.past);
+  switch (v.group) {
+    case 'adj-irr': return c === 'more' ? [b + 'er', b + 'est'] : ['more ' + c, b + 'er'];
+    case 'adj-er': return ['more ' + c, 'more ' + b];
+    case 'adj-e': return [b + 'er', 'more ' + c];
+    case 'adj-y': return [b + 'er', b + 'est'];
+    case 'adj-dbl': return [b + 'er', b + 'est'];
+    default: return [b + 'er', b + 'est'];
+  }
+}
+
+/** Yozilgan javob: «learnt/learned» dan biri; orttirma darajada «the» bilan yozilsa ham qabul */
+export function typedOk(v: Verb, form: 1 | 2, typed: string): boolean {
+  const t = v.topic === 'adj' && form === 2 ? typed.trim().replace(/^the\s+/i, '') : typed;
+  const expected = form === 1 ? v.past : v.part;
+  const n = normalize(t);
+  return !!n && (expected.split('/').some((f) => normalize(f) === n) || normalize(expected) === n);
+}
+
+/** «QIYOSIY SHAKLINI YOZING» → «Qiyosiy shaklini yozing» (III saqlanadi) */
+export const sentenceCase = (s: string) => (s.charAt(0) + s.slice(1).toLowerCase()).replace(/\biii\b/gi, 'III');
+
+/** O'zbekcha ko'prik: baland → balandroq → eng baland */
+export function uzDegrees(v: Verb): [string, string, string] {
+  const w = v.uz.split(',')[0].replace(/\s*\(.*?\)/g, '').trim();
+  return [w, w + 'roq', 'eng ' + w];
+}
+
+/** Xato bo'lganda: qaysi qoida va shu guruhdan 2–3 ta misol */
+export function whyOf(v: Verb): { badge: string; title: string; rule: string; examples: string[] } {
+  const g = groupById(v.group)!;
+  const others = verbsOf(v.group).filter((x) => x.key !== v.key);
+  const examples = v.topic === 'adj'
+    ? others.slice(0, 3).map((x) => `${x.base} → ${first(x.past)}`)
+    : others.slice(0, 2).map((x) => `${x.base} · ${first(x.past)} · ${first(x.part)}`);
+  return { badge: g.badge ?? (g.formula ?? []).join('‑'), title: g.title, rule: g.rule, examples };
 }

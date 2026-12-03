@@ -1,4 +1,4 @@
-import { ADJ_GROUPS, ADJS, topicTasks, chipsOf, chunksOf, first, formOk, GROUPS, groupOf, pairOf, searchVerbs, sentencesOf, verbByBase, VERBS, verbsOf, verbStats, verbStatus } from './verbs';
+import { adjWrong, ADJ_GROUPS, ADJS, sentenceCase, topicTasks, typedOk, uzDegrees, whyOf, chipsOf, chunksOf, first, formOk, GROUPS, groupOf, pairOf, searchVerbs, sentencesOf, verbByBase, VERBS, verbsOf, verbStats, verbStatus } from './verbs';
 import { newCard } from './srs';
 
 describe('verbs', () => {
@@ -82,7 +82,7 @@ describe('sifat darajalari', () => {
   });
   it('juftlik, chiplar va javob tekshirish', () => {
     const good = verbByBase('adj:good')!;
-    expect(pairOf(good)?.other).toBe('more good');
+    expect(pairOf(good)?.other).toBe('more better');
     expect(chipsOf(good)).toEqual(expect.arrayContaining(['better', 'best', 'gooder']));
     const beautiful = verbByBase('adj:beautiful')!;
     expect(pairOf(beautiful)?.other).toBe('beautifuler');
@@ -123,5 +123,33 @@ describe('bugungi vazifa', () => {
     expect(topicTasks('verbs', cards, { cut: 2 }, [[99, 'cut', false]], 100).find((x) => x.id === 'hard')).toMatchObject({ done: false, count: 1 });
     expect(topicTasks('verbs', cards, { cut: 1 }, [[99, 'cut', false], [100, 'cut', true]], 100).find((x) => x.id === 'hard')?.done).toBe(true);
     expect(topicTasks('verbs', cards, {}, [[99, 'cut', false], [100, 'cut', true]], 100).find((x) => x.id === 'hard')?.done).toBe(true);
+  });
+});
+
+describe('mashq yordamchilari', () => {
+  it('guruhga mos xato shakllar', () => {
+    expect(adjWrong(verbByBase('adj:tall')!)).toEqual(['more taller', 'more tall']);
+    expect(adjWrong(verbByBase('adj:big')!)).toEqual(['biger', 'bigest']);
+    expect(adjWrong(verbByBase('adj:happy')!)).toEqual(['happyer', 'happyest']);
+    expect(adjWrong(verbByBase('adj:good')!)[0]).toBe('more better');
+    for (const v of ADJS) {
+      const forms = [v.base, v.past, v.part].flatMap((f) => f.split('/'));
+      for (const w of adjWrong(v)) expect(forms).not.toContain(w);
+    }
+  });
+  it('yozilgan javob: the bilan orttirma, ikki variant', () => {
+    expect(typedOk(verbByBase('adj:good')!, 2, 'the best')).toBe(true);
+    expect(typedOk(verbByBase('adj:beautiful')!, 1, 'More  beautiful')).toBe(true);
+    expect(typedOk(verbByBase('learn')!, 1, 'learned')).toBe(true);
+    expect(typedOk(verbByBase('go')!, 2, 'the gone')).toBe(false);
+  });
+  it('yorliq, ko\'prik va sabab', () => {
+    expect(sentenceCase("III SHAKL")).toBe('III shakl');
+    expect(sentenceCase("QIYOSIY SHAKLINI YOZING")).toBe('Qiyosiy shaklini yozing');
+    expect(uzDegrees(verbByBase('adj:tall')!)).toEqual(["bo'yli", "bo'yliroq", "eng bo'yli"]);
+    const w = whyOf(verbByBase('adj:big')!);
+    expect(w.title).toBe('Undosh ikkilanadi');
+    expect(w.examples.length).toBeGreaterThan(0);
+    expect(w.examples.join(' ')).not.toContain('big →');
   });
 });

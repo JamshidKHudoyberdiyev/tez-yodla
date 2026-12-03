@@ -5,11 +5,10 @@ import { buzz, Confetti } from '@/components/Motion';
 import { Button, Group, Screen, T } from '@/components/ui';
 import { Speaker, VerbExamples, VerbHead } from '@/components/VerbParts';
 import { shuffle } from '@/lib/drill';
-import { formMatches } from '@/lib/games';
 import { speakTts, speakTtsSequence, stopSpeech } from '@/lib/speech';
 import { useStore } from '@/lib/store';
 import { colors, font } from '@/lib/theme';
-import { chipsOf, first, formOk, formsOf, pairOf, sentencesOf, topicOf, type Verb } from '@/lib/verbs';
+import { chipsOf, first, formOk, formsOf, pairOf, sentenceCase, sentencesOf, topicOf, typedOk, whyOf, type Verb } from '@/lib/verbs';
 
 /** Noto'g'ri fe'llar mashqlari: o'rganishda (verb-session) va umumiy takrorlashda (session) ishlatiladi. */
 
@@ -33,12 +32,13 @@ function Verdict({ ok, sub }: { ok: boolean; sub?: ReactNode }) {
   );
 }
 
-function resultFooter(result: boolean | null, sub: ReactNode, onNext: () => void, check: ReactNode) {
+function resultFooter(result: boolean | null, sub: ReactNode, onNext: () => void, check: ReactNode, verb?: Verb) {
   if (result === null) return check;
   return (
     <>
       {result ? <Confetti trigger spread={40} /> : null}
       <Verdict ok={result} sub={sub} />
+      {!result && verb ? <WhyCard verb={verb} /> : null}
       <Button title="Davom etish" iconRight="arrow-right" onPress={onNext} />
     </>
   );
@@ -47,24 +47,97 @@ function resultFooter(result: boolean | null, sub: ReactNode, onNext: () => void
 const sheet = (r: boolean | null) => (r === null ? {} : { sheet: r ? colors.limeSoft : colors.wrongSoft, sheetBorder: r ? colors.lime : colors.wrong });
 
 function Label({ children }: { children: string }) {
-  return <T w="bold" size={12} color={colors.muted} style={{ letterSpacing: 1 }}>{children}</T>;
+  return <T w="bold" size={13.5} color={colors.muted}>{sentenceCase(children)}</T>;
+}
+
+/** Xato bo'lganda: qaysi qoida buzilgani va shu guruhdan o'xshash misollar */
+export function WhyCard({ verb }: { verb: Verb }) {
+  const w = whyOf(verb);
+  return (
+    <View style={{ backgroundColor: colors.surface, borderRadius: 18, paddingVertical: 12, paddingHorizontal: 14, gap: 6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ paddingHorizontal: 8, height: 24, borderRadius: 8, backgroundColor: colors.limeSoft, justifyContent: 'center' }}>
+          <T w="extrabold" size={12} color={colors.forestText}>{w.badge}</T>
+        </View>
+        <T w="extrabold" size={14.5} style={{ flex: 1 }} numberOfLines={1}>{w.title}</T>
+      </View>
+      <T size={13.5} color={colors.inkSoft} style={{ lineHeight: 19 }}>{w.rule}</T>
+      {w.examples.length ? <T w="bold" size={14}>{w.examples.join('   ')}</T> : null}
+    </View>
+  );
 }
 
 // ——— 1. Tanishish ———
 export function LearnStep({ verb, header, onKnown, onNext }: { verb: Verb; header: ReactNode; onKnown: () => void; onNext: () => void }) {
   useStopOnLeave();
   const { state } = useStore();
+  // «Bilaman» bir bosishda o'tkazib yubormaydi: avval ikkala shaklni yozib ko'radi
+  const [checking, setChecking] = useState(false);
   useEffect(() => { if (state.prefs.autoSpeakNew) speakTtsSequence(formsOf(verb)); }, [verb.base]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (checking) return <KnowCheck verb={verb} header={header} onKnown={onKnown} onLearn={onNext} />;
   return (
     <Screen footer={
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Button title="Bilaman" icon="check" variant="white" style={{ flex: 1 }} onPress={onKnown} />
+        <Button title="Bilaman" icon="check" variant="white" style={{ flex: 1 }} onPress={() => { stopSpeech(); setChecking(true); }} />
         <Button title="Keyingisi" iconRight="arrow-right" style={{ flex: 1.6 }} onPress={onNext} />
       </View>
     }>
       {header}
       <VerbHead verb={verb} label={topicOf(verb).newLabel} />
       <VerbExamples verb={verb} />
+    </Screen>
+  );
+}
+
+/** «Bilaman» tekshiruvi: ikkala shakl to'g'ri yozilsa — biladi, aks holda odatdagidek o'rganadi */
+function KnowCheck({ verb, header, onKnown, onLearn }: { verb: Verb; header: ReactNode; onKnown: () => void; onLearn: () => void }) {
+  const [past, setPast] = useState('');
+  const [part, setPart] = useState('');
+  const [r, setR] = useState<boolean | null>(null);
+  const partRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const t = topicOf(verb);
+  const check = () => {
+    if (!past.trim() || !part.trim() || r !== null) return;
+    const ok = typedOk(verb, 1, past) && typedOk(verb, 2, part);
+    setR(ok);
+    buzz(ok ? 'success' : 'light');
+    speakTtsSequence(formsOf(verb));
+  };
+  const footer = r === null ? (
+    <View style={{ gap: 10 }}>
+      <Button title="Tekshirish" disabled={!past.trim() || !part.trim()} onPress={check} />
+      <Button title="Yo'q, o'rganaman" variant="ghost" onPress={onLearn} />
+    </View>
+  ) : (
+    <>
+      {r ? <Confetti trigger spread={40} /> : null}
+      <Verdict ok={r} sub={<T size={14} color={colors.inkSoft}>{r ? 'Bu so\'z takrorlashda kam chiqadi' : <>To'g'risi: <T w="bold" size={16} color={colors.forestText}>{verb.past} · {verb.part}</T> — birga o'rganamiz</>}</T>} />
+      <Button title="Davom etish" iconRight="arrow-right" onPress={r ? onKnown : onLearn} />
+    </>
+  );
+  const box = (val: string, set: (s: string) => void, label: string, last: boolean) => (
+    <View style={{ flex: 1, gap: 6, alignItems: 'center' }}>
+      <TextInput ref={last ? partRef : undefined} value={val} onChangeText={set} editable={r === null} autoFocus={!last} autoCapitalize="none" autoCorrect={false} spellCheck={false}
+        returnKeyType={last ? 'done' : 'next'} onSubmitEditing={() => (last ? check() : partRef.current?.focus())} blurOnSubmit={last}
+        placeholder={sentenceCase(label)} placeholderTextColor={colors.placeholder} accessibilityLabel={label}
+        style={{ alignSelf: 'stretch', height: 60, borderRadius: 16, borderWidth: 2, textAlign: 'center', fontFamily: font.bold, fontSize: 20, color: colors.ink,
+          borderColor: val ? colors.forest : colors.line, backgroundColor: colors.surface }} />
+      <T w="semibold" size={12} color={colors.muted}>{sentenceCase(label)}</T>
+    </View>
+  );
+  return (
+    <Screen avoidKeyboard footer={footer} {...sheet(r)}>
+      {header}
+      <View style={{ backgroundColor: colors.surface, borderRadius: 26, padding: 20, gap: 8 }}>
+        <T w="extrabold" size={22}>Tekshirib ko'ramiz</T>
+        <T size={14} color={colors.muted}>To'g'ri yozsangiz, bu {t.unit} takrorlashda kam chiqadi. Xato bo'lsa — birga o'rganamiz.</T>
+        <T w="extrabold" size={30} color={colors.forestText} style={{ textAlign: 'center', marginTop: 10 }} numberOfLines={2} adjustsFontSizeToFit>{verb.uz}</T>
+        <T size={16} color={colors.muted} style={{ textAlign: 'center' }}>{verb.base} → ? → ?</T>
+        <View style={{ flexDirection: 'row', gap: 12, marginTop: 10 }}>
+          {box(past, setPast, t.labels[1], false)}
+          {box(part, setPart, t.labels[2], true)}
+        </View>
+      </View>
     </Screen>
   );
 }
@@ -77,7 +150,7 @@ export function PastStep({ verb, header, onDone }: { verb: Verb; header: ReactNo
   const target = first(verb.past);
   const check = () => {
     if (!text.trim() || result !== null) return;
-    const ok = formMatches(text, verb.past);
+    const ok = typedOk(verb, 1, text);
     setResult(ok);
     buzz(ok ? 'success' : 'light');
     speakTtsSequence(formsOf(verb));
@@ -86,7 +159,7 @@ export function PastStep({ verb, header, onDone }: { verb: Verb; header: ReactNo
     result ? <T size={14} color={colors.inkSoft}><T w="bold" size={14} color={colors.ink}>{verb.base} → {verb.past} → {verb.part}</T></T>
       : <T size={14} color={colors.inkSoft}>To'g'risi: <T w="bold" size={16} color={colors.forestText}>{verb.past}</T></T>,
     () => onDone(!!result),
-    <Button title="Tekshirish" disabled={!text.trim()} onPress={check} />);
+    <Button title="Tekshirish" disabled={!text.trim()} onPress={check} />, verb);
   return (
     <Screen avoidKeyboard footer={footer} {...sheet(result)}>
       {header}
@@ -98,7 +171,7 @@ export function PastStep({ verb, header, onDone }: { verb: Verb; header: ReactNo
         <T w="extrabold" size={30} color={colors.forestText} style={{ textAlign: 'center' }} numberOfLines={2} adjustsFontSizeToFit>{verb.uz}</T>
         <T size={16} color={colors.muted} style={{ textAlign: 'center' }}>{verb.base} → <T w="extrabold" size={16}>?</T></T>
         <TextInput value={text} onChangeText={setText} editable={result === null} autoFocus autoCapitalize="none" autoCorrect={false} spellCheck={false}
-          returnKeyType="done" onSubmitEditing={check} placeholder={verb.past.includes('/') ? topicOf(verb).pastStep.toLowerCase() : `${target.length} ta harf`} placeholderTextColor={colors.placeholder} accessibilityLabel={topicOf(verb).pastStep}
+          returnKeyType="done" onSubmitEditing={check} placeholder={verb.past.includes('/') ? topicOf(verb).pastStep.toLowerCase() : target.includes(' ') ? `${target.split(' ').length} ta so'z` : `${target.length} ta harf`} placeholderTextColor={colors.placeholder} accessibilityLabel={topicOf(verb).pastStep}
           style={{ marginTop: 10, height: 64, borderRadius: 18, borderWidth: 2, textAlign: 'center', fontFamily: font.bold, fontSize: 24,
             color: result === null ? colors.ink : result ? colors.forestText : colors.wrongInk,
             borderColor: result === null ? (text ? colors.forest : colors.line) : result ? colors.lime : colors.wrong,
@@ -111,7 +184,10 @@ export function PastStep({ verb, header, onDone }: { verb: Verb; header: ReactNo
 // ——— 3. Gaplarni to'ldirish ———
 export function FillStep({ verb, header, onDone, prefix = '' }: { verb: Verb; header: ReactNode; onDone: (ok: boolean) => void; /** Takrorlashda: «FE'L · » */ prefix?: string }) {
   useStopOnLeave();
-  const sents = useMemo(() => sentencesOf(verb), [verb]);
+  // Gaplar har safar boshqa tartibda (joyidan taxmin qilinmasin)
+  const sents = useMemo(() => shuffle(sentencesOf(verb)), [verb]);
+  // Tarjima javobni aytib qo'ymasin: bosilganda yoki tekshirilgandan keyin ochiladi
+  const [shown, setShown] = useState<number[]>([]);
   const chips = useMemo(() => shuffle(chipsOf(verb)).map((t, id) => ({ id, t })), [verb]);
   const [blanks, setBlanks] = useState<(number | null)[]>(() => sents.map(() => null));
   const [result, setResult] = useState<boolean[] | null>(null);
@@ -129,7 +205,7 @@ export function FillStep({ verb, header, onDone, prefix = '' }: { verb: Verb; he
   const footer = resultFooter(result ? ok : null,
     <T size={14} color={colors.inkSoft}>{result ? `${result.filter(Boolean).length} / ${result.length} to'g'ri · ` : ''}<T w="bold" size={14} color={colors.ink}>{verb.base} → {verb.past} → {verb.part}</T></T>,
     () => onDone(ok),
-    <Button title="Tekshirish" disabled={!full} onPress={check} />);
+    <Button title="Tekshirish" disabled={!full} onPress={check} />, verb);
 
   return (
     <Screen footer={footer} {...sheet(result ? ok : null)}>
@@ -154,7 +230,13 @@ export function FillStep({ verb, header, onDone, prefix = '' }: { verb: Verb; he
                 </Pressable>
                 {words(s.after)}
               </View>
-              <T size={13} color={colors.muted}>{s.uz}</T>
+              {result || shown.includes(i) ? <T size={13} color={colors.muted}>{s.uz}</T> : (
+                <Pressable accessibilityRole="button" accessibilityLabel="Tarjimani ko'rish" hitSlop={8} onPress={() => setShown([...shown, i])}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', paddingVertical: 2 }}>
+                  <Feather name="eye" size={13} color={colors.faint} />
+                  <T w="semibold" size={12.5} color={colors.faint}>tarjima</T>
+                </Pressable>
+              )}
               {r === false ? <T size={13} color={colors.wrongInk}>To'g'risi: <T w="extrabold" size={13} color={colors.wrongInk}>{s.word}</T></T> : null}
             </View>
           );
@@ -200,6 +282,7 @@ export function PairStep({ verb, header, onDone, prefix = '' }: { verb: Verb; he
     <>
       {result ? <Confetti trigger spread={40} /> : null}
       <Verdict ok={result} sub={<T size={14} color={colors.inkSoft}><T w="bold" size={14} color={colors.ink}>{pair.answer}</T> — {pair.answerNote} · <T w="bold" size={14} color={colors.ink}>{pair.other}</T> — {pair.otherNote}</T>} />
+      {!result && verb.topic === 'adj' ? <WhyCard verb={verb} /> : null}
       <Button title="Davom etish" iconRight="arrow-right" onPress={() => onDone(!!result)} />
     </>
   );
@@ -237,7 +320,7 @@ export function WriteStep({ verb, header, onDone, prefix = '' }: { verb: Verb; h
   const partRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const check = () => {
     if (!past.trim() || !part.trim() || r) return;
-    const res = { past: formMatches(past, verb.past), part: formMatches(part, verb.part) };
+    const res = { past: typedOk(verb, 1, past), part: typedOk(verb, 2, part) };
     setR(res);
     buzz(res.past && res.part ? 'success' : 'light');
     speakTtsSequence(formsOf(verb));
@@ -247,17 +330,17 @@ export function WriteStep({ verb, header, onDone, prefix = '' }: { verb: Verb; h
     ok ? <T size={14} color={colors.inkSoft}><T w="bold" size={14} color={colors.ink}>{verb.base} → {verb.past} → {verb.part}</T></T>
       : <T size={14} color={colors.inkSoft}>To'g'risi: <T w="bold" size={16} color={colors.forestText}>{verb.past} · {verb.part}</T></T>,
     () => onDone(ok),
-    <Button title="Tekshirish" disabled={!past.trim() || !part.trim()} onPress={check} />);
+    <Button title="Tekshirish" disabled={!past.trim() || !part.trim()} onPress={check} />, verb);
   const box = (val: string, set: (s: string) => void, label: string, res: boolean | undefined, last: boolean) => (
     <View style={{ flex: 1, gap: 6, alignItems: 'center' }}>
       <TextInput ref={last ? partRef : undefined} value={val} onChangeText={set} editable={!r} autoCapitalize="none" autoCorrect={false} spellCheck={false}
         returnKeyType={last ? 'done' : 'next'} onSubmitEditing={() => (last ? check() : partRef.current?.focus())} blurOnSubmit={last}
-        placeholder={label.charAt(0) + label.slice(1).toLowerCase()} placeholderTextColor={colors.placeholder} accessibilityLabel={label}
+        placeholder={sentenceCase(label)} placeholderTextColor={colors.placeholder} accessibilityLabel={label}
         style={{ alignSelf: 'stretch', height: 60, borderRadius: 16, borderWidth: 2, textAlign: 'center', fontFamily: font.bold, fontSize: 20,
           color: res === undefined ? colors.ink : res ? colors.forestText : colors.wrongInk,
           borderColor: res === undefined ? (val ? colors.forest : colors.line) : res ? colors.lime : colors.wrong,
           backgroundColor: res === undefined ? colors.surface : res ? colors.limeSoft : colors.wrongSoft }} />
-      <T w="bold" size={11} color={colors.muted} style={{ letterSpacing: 0.8 }}>{label}</T>
+      <T w="semibold" size={12} color={colors.muted}>{sentenceCase(label)}</T>
     </View>
   );
   return (
