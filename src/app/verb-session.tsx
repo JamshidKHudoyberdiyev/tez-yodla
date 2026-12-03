@@ -1,3 +1,4 @@
+import { LightHeader } from '@/components/LightHeader';
 import { Feather } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
@@ -17,7 +18,6 @@ import { pairOf, TOPICS, verbByBase, verbsOf, verbStatus, type TopicId, type Ver
 
 type Mode = 'learn' | 'review' | 'hard' | 'practice';
 type Step = 'learn' | 'past' | 'fill' | 'pair' | 'write';
-const titleOf = (s: Step, t: TopicId) => ({ learn: 'Tanishish', past: TOPICS[t].pastStep, fill: 'Gaplar', pair: TOPICS[t].pairStep, write: 'Yozish' })[s];
 
 /**
  * Noto'g'ri fe'llar / sifat darajalari mashg'uloti (fe'l yoki sifat — elementning o'zidan aniqlanadi).
@@ -149,24 +149,12 @@ export default function VerbSession() {
   }
   if (!verb) return null;
 
-  const header = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-      <RoundIconButton icon="x" label="Mashg'ulotni yopish" onPress={() => router.back()} />
-      <View style={{ flex: 1, flexDirection: 'row', gap: 4 }} accessibilityRole="progressbar" accessibilityLabel={`${stepIdx + 1}-bosqich, jami ${steps.length}`}>
-        {steps.map((_, i) => (
-          <View key={i} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.line, overflow: 'hidden' }}>
-            <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.forest, width: i < stepIdx ? '100%' : i === stepIdx ? `${Math.max(8, Math.round((item / Math.max(1, items.length)) * 100))}%` : '0%' }} />
-          </View>
-        ))}
-      </View>
-      <T size={13.5} color={colors.inkSoft}>{titleOf(step, verb.topic)} · {stepIdx + 1}/{steps.length}</T>
-    </View>
-  );
-  const headerC = comboChip ? <View style={{ gap: 10 }}>{header}{comboChip}</View> : header;
+  const hdr = <LightHeader onClose={close} progress={(stepIdx + (item + 1) / Math.max(1, items.length)) / steps.length} count={`${item + 1} / ${items.length}`} />;
+  const headerC = comboChip ? <View style={{ gap: 10 }}>{hdr}{comboChip}</View> : hdr;
 
   const key = `${step}-${verb.key}`;
   if (step === 'learn') {
-    return <LearnStep key={key} verb={verb} header={header}
+    return <LearnStep key={key} verb={verb} header={headerC}
       onKnown={() => { const kn = [...known, verb.key]; setKnown(kn); next(kn); }} onNext={() => next()} />;
   }
   if (step === 'past') return <PastStep key={key} verb={verb} header={headerC} onDone={answered} />;

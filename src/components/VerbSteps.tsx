@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { buzz, Confetti } from '@/components/Motion';
 import { Button, Group, Screen, T } from '@/components/ui';
-import { Speaker, VerbExamples, VerbHead } from '@/components/VerbParts';
+import { InlineExamples, Speaker, VerbExamples, VerbHead } from '@/components/VerbParts';
 import { shuffle } from '@/lib/drill';
 import { speakTts, speakTtsSequence, stopSpeech } from '@/lib/speech';
 import { useStore } from '@/lib/store';
@@ -77,14 +77,15 @@ export function LearnStep({ verb, header, onKnown, onNext }: { verb: Verb; heade
   if (checking) return <KnowCheck verb={verb} header={header} onKnown={onKnown} onLearn={onNext} />;
   return (
     <Screen footer={
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Button title="Bilaman" icon="check" variant="white" style={{ flex: 1 }} onPress={() => { stopSpeech(); setChecking(true); }} />
-        <Button title="Keyingisi" iconRight="arrow-right" style={{ flex: 1.6 }} onPress={onNext} />
+      <View style={{ gap: 4 }}>
+        <Pressable accessibilityRole="button" onPress={() => { stopSpeech(); setChecking(true); }} style={({ pressed }) => ({ height: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.5 : 1 })}>
+          <T w="bold" size={15} color={colors.forestText}>Bu {topicOf(verb).unit}ni bilaman</T>
+        </Pressable>
+        <Button title="Keyingisi" iconRight="arrow-right" onPress={onNext} />
       </View>
     }>
       {header}
-      <VerbHead verb={verb} label={topicOf(verb).newLabel} />
-      <VerbExamples verb={verb} />
+      <VerbHead verb={verb}><InlineExamples verb={verb} /></VerbHead>
     </Screen>
   );
 }

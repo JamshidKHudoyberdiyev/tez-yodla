@@ -1,3 +1,4 @@
+import { useState, type ReactNode } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { Pressable, View } from 'react-native';
 import { T, type IconName } from '@/components/ui';
@@ -89,7 +90,7 @@ function FormsRows({ verb }: { verb: Verb }) {
 }
 
 /** Fe'l / sifat kartasi: so'z, tarjima, talaffuz va uchta shakl (qatorlarda, o'zbekchasi o'ngda) */
-export function VerbHead({ verb, label }: { verb: Verb; label?: string }) {
+export function VerbHead({ verb, label, children }: { verb: Verb; label?: string; children?: ReactNode }) {
   const ipa = ipaOf(verb.base);
   const note = noteOf(verb);
   return (
@@ -106,6 +107,36 @@ export function VerbHead({ verb, label }: { verb: Verb; label?: string }) {
       <View style={{ height: 1, backgroundColor: colors.divider, marginVertical: 14 }} />
       <FormsRows verb={verb} />
       {note ? <T size={12.5} color={colors.muted} style={{ marginTop: 10 }}>{note}</T> : null}
+      {children}
+    </View>
+  );
+}
+
+/** Kartaning ichida: bitta misol, qolganlari «Yana N ta misol» bosilganda */
+export function InlineExamples({ verb }: { verb: Verb }) {
+  const list = sentencesOf(verb);
+  const LABELS = topicOf(verb).labels;
+  const [all, setAll] = useState(false);
+  if (!list.length) return null;
+  const shown = all ? list : list.slice(0, 1);
+  return (
+    <View style={{ gap: 10, marginTop: 14 }}>
+      {shown.map((s, i) => (
+        <View key={i} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, backgroundColor: colors.surfaceMuted, borderRadius: 18, padding: 14 }}>
+          <View style={{ flex: 1, gap: 3 }}>
+            <T w="semibold" size={12.5} color={colors.muted}>{sentenceCase(LABELS[i])}</T>
+            <T size={16} style={{ lineHeight: 22 }}>{cueText(s.before, verb, i)}<T w="bold" size={16} color={colors.forestText}>{s.text.slice(s.before.length, s.text.length - s.after.length)}</T>{cueText(s.after, verb, i)}</T>
+            <T size={13.5} color={colors.muted}>{s.uz}</T>
+          </View>
+          <Speaker texts={[s.text]} size={36} label="Gapni eshitish" />
+        </View>
+      ))}
+      {list.length > 1 ? (
+        <Pressable accessibilityRole="button" onPress={() => setAll(!all)} hitSlop={8} style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6 }}>
+          <T w="bold" size={14} color={colors.forestText}>{all ? 'Kamroq' : `Yana ${list.length - 1} ta misol`}</T>
+          <Feather name={all ? 'chevron-up' : 'chevron-down'} size={16} color={colors.forestText} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }

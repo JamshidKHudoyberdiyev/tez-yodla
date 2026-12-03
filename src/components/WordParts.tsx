@@ -86,7 +86,7 @@ export function Example({ word, card = false }: { word: Word; card?: boolean }) 
       ? { flexDirection: 'row', alignItems: 'flex-start', gap: 12, backgroundColor: colors.surface, borderRadius: 26, paddingVertical: 16, paddingHorizontal: 18 }
       : { flexDirection: 'row', alignItems: 'flex-start', gap: 12, backgroundColor: colors.bg, borderRadius: 18, padding: 14 }}>
       <View style={{ flex: 1, gap: card ? 6 : 4 }}>
-        <T w="bold" size={12} color={colors.muted} style={{ letterSpacing: 0.9, textTransform: 'uppercase' }}>Misol</T>
+        <T w="semibold" size={12.5} color={colors.muted}>Misol</T>
         <Highlight text={word.example} word={word.word} size={card ? 17 : 16} />
         {word.exampleUz ? <T size={14} color={colors.muted}>{word.exampleUz}</T> : null}
       </View>

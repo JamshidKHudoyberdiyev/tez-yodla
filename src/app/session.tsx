@@ -1,3 +1,4 @@
+import { LightHeader } from '@/components/LightHeader';
 import { Feather } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -471,26 +472,27 @@ function SessionBody({ askExit }: { askExit: (k: ExitKind, where?: string) => vo
           </SlideUp>
         ) : null}
         {kind === 'new' ? (
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <Button title="Bilaman" icon="check" variant="white" style={{ paddingHorizontal: 14 }} onPress={() => knowWord(w)} />
-            {nextBtn({ flex: 1 })}
+          <View style={{ gap: 4 }}>
+            <Pressable accessibilityRole="button" onPress={() => knowWord(w)} style={({ pressed }) => ({ height: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.5 : 1 })}>
+              <T w="bold" size={15} color={colors.forestText}>Bu so'zni bilaman</T>
+            </Pressable>
+            {nextBtn()}
           </View>
         ) : nextBtn()}
       </>}>
         <Header onClose={close} progress={(idx + 1) / group.length} label={`Tanishish · ${idx + 1}/${group.length}`} seg={seg('Tanishish')} />
         <Pop trigger={w.id} from={0.96}>
           <View style={{ gap: 14 }}>
-            <Card style={{ borderRadius: 30, padding: w.image ? 12 : 18, gap: 12 }}>
+            <Card style={{ borderRadius: 30, padding: w.image ? 12 : 22, gap: 12 }}>
               <WordPhoto word={w} />
               <View style={{ paddingHorizontal: w.image ? 6 : 0, paddingBottom: w.image ? 6 : 0, gap: 10 }}>
-                <WordHead word={w} big badge={kind === 'relearn' ? 'Qayta yodlash' : "Yangi so'z"} />
-                <View style={{ height: 1, backgroundColor: colors.divider }} />
+                <WordHead word={w} big badge={kind === 'relearn' ? 'Qayta yodlash' : undefined} />
                 <T w="bold" size={transSize(w.translation)} color={colors.forestText} style={{ lineHeight: Math.round(transSize(w.translation) * 1.25) }}>{w.translation}</T>
+                <View style={{ marginTop: 6 }}><Example word={w} /></View>
                 <PluralTag word={w} />
                 <Association word={w} />
               </View>
             </Card>
-            <Example word={w} card />
           </View>
         </Pop>
         <SayAloud key={w.id} word={w.word} />
@@ -966,23 +968,18 @@ function RecallCard({ word: w, revealed, showIpa, tip }: { word: Word; revealed:
 type Seg = { count: number; index: number; toast: string | null };
 
 export function Header({ onClose, progress, label, title, seg }: { onClose: () => void; progress?: number; label?: string; title?: string; seg?: Seg }) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, zIndex: 10 }}>
-      <RoundIconButton icon="x" label="Mashg'ulotni yopish" onPress={onClose} />
-      {title ? <T w="extrabold" size={22} style={{ flex: 1 }} accessibilityRole="header">{title}</T> : seg ? (
-        <View style={{ flex: 1, flexDirection: 'row', gap: 4 }} accessibilityRole="progressbar" accessibilityLabel={`${seg.index + 1}-bosqich, jami ${seg.count}`}>
-          {Array.from({ length: seg.count }, (_, i) => (
-            <View key={i} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.line, overflow: 'hidden' }}>
-              <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.forest, width: i < seg.index ? '100%' : i === seg.index ? `${Math.max(8, Math.round((progress ?? 0) * 100))}%` : '0%' }} />
-            </View>
-          ))}
-        </View>
-      ) : (
-        <View style={{ flex: 1 }}><Progress value={progress ?? 0} height={8} track={colors.line} /></View>
-      )}
-      {label ? <T size={13.5} color={colors.inkSoft}>{label}</T> : null}
-    </View>
-  );
+  if (title) {
+    return (
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, zIndex: 10 }}>
+        <RoundIconButton icon="x" label="Mashg'ulotni yopish" onPress={onClose} />
+        <T w="extrabold" size={22} style={{ flex: 1 }} accessibilityRole="header">{title}</T>
+      </View>
+    );
+  }
+  // Yengil sarlavha: «×», butun mashg'ulot bo'yicha bitta progress chizig'i, o'ngda «3 / 6»
+  const total = seg ? (seg.index + (progress ?? 0)) / seg.count : progress ?? 0;
+  const count = label?.split('· ')[1]?.replace('/', ' / ') ?? '';
+  return <View style={{ zIndex: 10 }}><LightHeader onClose={onClose} progress={total} count={count} /></View>;
 }
 
 type PlanItem = { icon: React.ComponentProps<typeof Feather>['name']; tone: 'green' | 'blue' | 'peach'; title: string; sub: string };
