@@ -1,5 +1,4 @@
 import { Feather } from '@expo/vector-icons';
-import { Fragment } from 'react';
 import { Pressable, View } from 'react-native';
 import { T, type IconName } from '@/components/ui';
 import { WORDS } from '@/data/words';
@@ -12,7 +11,6 @@ const IPA = new Map(WORDS.filter((w) => w.ipa).map((w) => [w.word.toLowerCase(),
 const IPA_EXTRA: Record<string, string> = { bite: '/baɪt/', dig: '/dɪɡ/', tear: '/teə/' };
 export const ipaOf = (base: string) => IPA.get(base) ?? IPA_EXTRA[base];
 /** Uzun shakl katakka sig'sin: understood → 15 */
-const formSize = (w: string) => (w.length <= 7 ? 20 : Math.max(13, Math.round(20 - (w.length - 7) * 1.9)));
 /** Sarlavha: understand → 36 */
 const headSize = (w: string) => (w.length <= 7 ? 44 : w.length <= 10 ? 36 : 30);
 
@@ -56,57 +54,69 @@ export function Speaker({ texts, size = 44, label = 'Eshitish' }: { texts: strin
   );
 }
 
-/** Uchta shakl: HOZIR → O'TGAN → III SHAKL. Katak bosilsa — o'sha shakl o'qiladi. */
-export function FormsRow({ verb }: { verb: Verb }) {
+/** Kartadagi qo'shimcha izoh (faqat kerak bo'lsa): ikki variantli shakllar */
+function noteOf(verb: Verb): string | null {
+  const two = [verb.past, verb.part].find((f) => f.includes('/'))?.split('/');
+  if (!two) return null;
+  if (verb.base === 'be') return 'was — I, he, she, it bilan; were — you, we, they bilan';
+  if (verb.base === 'far') return "farther — masofa uchun; further — «yana, qo'shimcha» ma'nosida ham";
+  return `Ikkalasi ham to'g'ri: ${two[0]} — UK, ${two[1]} — US`;
+}
+
+/** Shakllar — uch qator: yorliq | shakl (va ikkinchi varianti) | o'zbekchasi */
+function FormsRows({ verb }: { verb: Verb }) {
   const forms = [verb.base, verb.past, verb.part];
   const LABELS = topicOf(verb).labels;
-  const two = forms.some((f) => f.includes('/'));
-  // Sifatlarda o'zbekcha ko'prik: baland → baland·roq → eng baland
   const uz = verb.topic === 'adj' ? uzDegrees(verb) : null;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+    <View style={{ borderRadius: 16, backgroundColor: colors.surfaceMuted, overflow: 'hidden' }}>
       {forms.map((f, i) => {
-        const on = i > 0;
         const [a, b] = f.split('/');
         return (
-          <Fragment key={i}>
-            {i ? <Feather name="chevron-right" size={14} color={colors.faint} /> : null}
-            <Pressable accessibilityRole="button" accessibilityLabel={`${LABELS[i]}: ${f.replace('/', ' yoki ')}. Eshitish`} onPress={() => (b ? speakTtsSequence([a, b]) : speakTts(a))}
-              style={({ pressed }) => ({ flex: 1, minWidth: 0, height: uz ? 92 : two ? 84 : 74, borderRadius: 14, backgroundColor: on ? colors.limeSoft : colors.surfaceMuted, alignItems: 'center', justifyContent: 'center', gap: 3, paddingHorizontal: 4, opacity: pressed ? 0.8 : 1 })}>
-              <T w="semibold" size={12} color={colors.muted}>{sentenceCase(LABELS[i])}</T>
-              <T w="extrabold" size={formSize(a)} color={on ? colors.forestText : colors.ink} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{a}</T>
-              {b ? <T w="semibold" size={14} color={on ? colors.forestText : colors.muted} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ marginTop: -3 }}>{b}</T> : null}
-              {uz ? (
-                <T size={12.5} color={colors.muted} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
-                  {i === 2 ? <T w="extrabold" size={12.5} color={colors.forestText}>eng </T> : null}{uz[0]}{i === 1 ? <T w="extrabold" size={12.5} color={colors.forestText}>roq</T> : null}
-                </T>
-              ) : null}
-            </Pressable>
-          </Fragment>
+          <Pressable key={i} accessibilityRole="button" accessibilityLabel={`${LABELS[i]}: ${f.replace('/', ' yoki ')}. Eshitish`} onPress={() => (b ? speakTtsSequence([a, b]) : speakTts(a))}
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: colors.bg, opacity: pressed ? 0.6 : 1 })}>
+            <T size={13} color={colors.muted} style={{ width: 66 }}>{sentenceCase(LABELS[i])}</T>
+            <View style={{ flex: 1, minWidth: 0, paddingVertical: b ? 6 : 0 }}>
+              <T w="extrabold" size={18} color={i ? colors.forestText : colors.ink} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{a}</T>
+              {b ? <T w="semibold" size={13} color={colors.muted} numberOfLines={1}>yoki {b}</T> : null}
+            </View>
+            {uz ? <T size={13.5} color={colors.muted} numberOfLines={1}>{uz[i]}</T> : <Feather name="volume-2" size={15} color={colors.faint} />}
+          </Pressable>
         );
       })}
     </View>
   );
 }
 
-/** Fe'l kartasi: so'z, talaffuz, tarjima va uchta shakl */
+/** Fe'l / sifat kartasi: so'z, tarjima, talaffuz va uchta shakl (qatorlarda, o'zbekchasi o'ngda) */
 export function VerbHead({ verb, label }: { verb: Verb; label?: string }) {
   const ipa = ipaOf(verb.base);
-  const two = [verb.past, verb.part].find((f) => f.includes('/'))?.split('/');
+  const note = noteOf(verb);
   return (
     <View style={{ backgroundColor: colors.surface, borderRadius: 26, padding: 20, gap: 4 }}>
       {label ? <T w="bold" size={13} color={colors.forestText}>{sentenceCase(label)}</T> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <T w="extrabold" size={headSize(verb.base)} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ flex: 1, letterSpacing: -1 }}>{verb.base}</T>
-        <Speaker texts={formsOf(verb)} size={52} label="Uchala shaklni eshitish" />
+        <Speaker texts={formsOf(verb)} size={48} label="Uchala shaklni eshitish" />
       </View>
-      <T size={15} color={colors.muted}>{ipa ? `${ipa} · ${topicOf(verb).unit}` : topicOf(verb).unit}</T>
-      <T w="bold" size={22} color={colors.forestText} style={{ marginTop: 8, marginBottom: 12 }}>{verb.uz}</T>
-      <FormsRow verb={verb} />
-      {verb.topic === 'adj' ? <T size={13} color={colors.muted} style={{ marginTop: 8 }}><T w="bold" size={13} color={colors.ink}>-er</T> — o'zbekchadagi <T w="bold" size={13} color={colors.ink}>-roq</T>, <T w="bold" size={13} color={colors.ink}>-est</T> — <T w="bold" size={13} color={colors.ink}>eng</T></T> : null}
-      {two ? <T size={12.5} color={colors.muted} style={{ marginTop: 8 }}>{verb.base === 'be' ? 'was — I, he, she, it bilan · were — you, we, they bilan' : verb.base === 'far' ? "farther — masofa uchun, further — «ko'proq, qo'shimcha» ma'nosida ham" : `Ikkalasi ham to'g'ri · ${two[0]} — UK, ${two[1]} — US`}</T> : null}
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+        <T w="bold" size={20} color={colors.forestText}>{verb.uz}</T>
+        {ipa ? <T size={14} color={colors.muted}>{ipa}</T> : null}
+      </View>
+      <View style={{ height: 1, backgroundColor: colors.divider, marginVertical: 14 }} />
+      <FormsRows verb={verb} />
+      {note ? <T size={12.5} color={colors.muted} style={{ marginTop: 10 }}>{note}</T> : null}
     </View>
   );
+}
+
+/** Sifat gaplarida ishora so'z (than / the) ostiga chiziladi — qaysi daraja kerakligini bildiradi */
+function cueText(part: string, verb: Verb, i: number) {
+  if (verb.topic !== 'adj' || !i) return part;
+  const re = i === 1 ? /\b(than)\b/i : /\b(the)\b/i;
+  const m = part.match(re);
+  if (!m || m.index === undefined) return part;
+  return <>{part.slice(0, m.index)}<T w="semibold" size={15.5} style={{ textDecorationLine: 'underline' }}>{m[1]}</T>{part.slice(m.index + m[1].length)}</>;
 }
 
 /** 3 ta misol: har shaklga bitta gap */
@@ -119,8 +129,8 @@ export function VerbExamples({ verb }: { verb: Verb }) {
       {list.map((s, i) => (
         <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13, paddingLeft: 18, paddingRight: 14, borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider }}>
           <View style={{ flex: 1, gap: 3 }}>
-            <T w="semibold" size={12.5} color={colors.forestText}>{sentenceCase(LABELS[i])}{verb.topic === 'adj' && i ? (i === 1 ? ' — than bilan' : ' — the bilan') : ''}</T>
-            <T size={15.5} style={{ lineHeight: 21 }}>{s.before}<T w="bold" size={15.5} color={colors.forestText}>{s.text.slice(s.before.length, s.text.length - s.after.length)}</T>{s.after}</T>
+            <T w="semibold" size={12.5} color={colors.muted}>{sentenceCase(LABELS[i])}</T>
+            <T size={15.5} style={{ lineHeight: 21 }}>{cueText(s.before, verb, i)}<T w="bold" size={15.5} color={colors.forestText}>{s.text.slice(s.before.length, s.text.length - s.after.length)}</T>{cueText(s.after, verb, i)}</T>
             <T size={13} color={colors.muted}>{s.uz}</T>
           </View>
           <Speaker texts={[s.text]} size={36} label="Gapni eshitish" />

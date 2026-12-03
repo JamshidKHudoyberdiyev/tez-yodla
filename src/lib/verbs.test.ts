@@ -110,7 +110,7 @@ describe('bugungi vazifa', () => {
   });
   it('takrorlash vaqti kelganda bajarilmagan, qolmasa bajarilgan', () => {
     expect(topicTasks('verbs', { cut: c('cut', 100) }, {}, [], 100)[0]).toMatchObject({ id: 'review', done: false, count: 1 });
-    expect(topicTasks('verbs', { cut: c('cut', 103) }, {}, [], 100)[0]).toMatchObject({ id: 'review', done: true });
+    expect(topicTasks('verbs', { cut: c('cut', 103) }, {}, [], 100).some((t) => t.id === 'review')).toBe(false);
   });
   it('bugun 5 ta o\'rganilsa — yangi bajarilgan; mavzular aralashmaydi', () => {
     const cards = Object.fromEntries(['cut', 'hit', 'let', 'put', 'set'].map((b) => [b, c(b, 101, 100)]));

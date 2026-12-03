@@ -119,7 +119,7 @@ export function TodayCard({ unit, tasks, onRun, onExtra }: {
       </View>
       <View style={{ padding: 16, paddingTop: 6 }}>
         {allDone ? <T w="bold" size={14} color={colors.forestText} style={{ textAlign: 'center', marginBottom: 10 }}>Bugungi vazifa bajarildi — zo'r!</T> : null}
-        <Button title={next ? texts(next, unit).button : tasks.some((t) => t.id === 'learn' && t.group) ? `Yana ${unit}lar o'rganish` : 'Aralash mashq'}
+        <Button title={next ? 'Boshlash' : tasks.some((t) => t.id === 'learn' && t.group) ? `Yana ${unit}lar o'rganish` : 'Aralash mashq'}
           iconRight="arrow-right" variant={allDone ? 'outline' : 'lime'} onPress={() => (next ? onRun(next) : onExtra())} />
       </View>
     </View>

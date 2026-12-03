@@ -319,10 +319,9 @@ export function topicTasks(topic: TopicId, cards: Record<string, Card>, mistakes
   const mine = (k: string) => BY_KEY.get(k)?.topic === topic;
   const own = Object.values(cards).filter((c) => mine(c.wordId));
   const out: TopicTask[] = [];
-  if (own.length) {
-    const due = own.filter((c) => isDue(c, today)).length;
-    out.push({ id: 'review', done: due === 0, count: due });
-  }
+  // Takrorlash — faqat vaqti kelganlari bo'lsa (tugagach ro'yxatdan chiqadi)
+  const due = own.filter((c) => isDue(c, today)).length;
+  if (due) out.push({ id: 'review', done: false, count: due });
   const learnedToday = own.filter((c) => c.learnedOn === today).length;
   const group = t.groups.find((g) => verbsOf(g.id).some((v) => !cards[v.key]));
   if (group || learnedToday) {

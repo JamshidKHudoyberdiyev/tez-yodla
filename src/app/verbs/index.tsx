@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Fragment, useMemo, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { BackHeader, Group, RoundIconButton, Screen, T } from '@/components/ui';
-import { GroupMark, VerbRow } from '@/components/VerbParts';
+import { VerbRow } from '@/components/VerbParts';
 import { TodayCard, TopicHero } from '@/components/TopicDash';
 import { shuffle } from '@/lib/drill';
 import { useStore } from '@/lib/store';
@@ -96,7 +96,11 @@ export default function VerbsHub() {
                   <Pressable key={g.id} accessibilityRole="button" accessibilityLabel={`${g.title}: ${list.length} ta ${topic.unit}, ${done} tasi o'rganildi`}
                     onPress={() => router.push({ pathname: '/verbs/group/[id]', params: { id: g.id } })}
                     style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 76, paddingVertical: 12, paddingLeft: 14, paddingRight: 16, borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider, opacity: pressed ? 0.7 : 1 })}>
-                    <View style={{ width: g.formula ? 74 : 56 }}><GroupMark group={g} /></View>
+                    {/* Ixcham guruh belgisi: «A‑B‑B», «+er»; to'liq yopilganda — to'q yashil */}
+                    <View style={{ minWidth: 52, height: 30, paddingHorizontal: 8, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
+                      backgroundColor: done === list.length ? colors.forest : colors.limeSoft }}>
+                      <T w="extrabold" size={12.5} color={done === list.length ? colors.lime : colors.forestText}>{g.badge ?? (g.formula ?? []).join('‑')}</T>
+                    </View>
                     <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                         <T w="extrabold" size={15.5} numberOfLines={1} style={{ flex: 1 }}>{g.title}</T>
