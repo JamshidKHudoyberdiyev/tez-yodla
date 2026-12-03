@@ -1,7 +1,7 @@
 import { ADJ_EXAMPLES, ADJECTIVES, type AdjGroupId } from '../data/adjectives';
 import { IRREGULAR } from '../data/irregular';
 import { VERB_EXAMPLES } from '../data/verbExamples';
-import type { Card } from './srs';
+import { isDue, type Card } from './srs';
 
 /**
  * Uch shaklli mavzular: noto'g'ri fe'llar (buy · bought · bought) va sifat darajalari (good · better · best).
@@ -295,4 +295,50 @@ export function verbStats(cards: Record<string, Card>, mistakes: Record<string, 
   const accuracy = last.length >= 10 ? Math.round((last.filter((a) => a[2]).length / last.length) * 100) : null;
   const top = Object.entries(mistakes).filter(([b]) => mine(b)).sort((a, b) => b[1] - a[1])[0];
   return { started: strong + growing + hard, strong, growing, hard, week, accuracy, hardest: top ? BY_KEY.get(top[0]) : undefined };
+}
+
+/** Bo'lim dashbordidagi «Bugungi vazifa» bandi */
+export interface TopicTask {
+  id: 'review' | 'learn' | 'hard';
+  done: boolean;
+  /** review: vaqti kelganlar; learn: bugun o'rganiladigan yangi; hard: qiyinlar soni */
+  count: number;
+  /** learn: navbatdagi guruh va undagi yangi elementlar */
+  group?: VerbGroup;
+  sample?: string[];
+}
+
+export const DAILY_NEW = 5;
+
+/**
+ * Bo'lim uchun bugungi 1–3 ta vazifa:
+ *   takrorlash (bo'limda o'rganilgan narsa bo'lsa) — vaqti kelganlar qolmasa bajarilgan;
+ *   yangi 5 ta (yangi qolgan bo'lsa) — bugun 5 tasi o'rganilsa bajarilgan;
+ *   qiyinlar (qiyin bo'lsa) — bugun ilgari xato qilingan birortasiga to'g'ri javob berilsa bajarilgan.
+ */
+export function topicTasks(topic: TopicId, cards: Record<string, Card>, mistakes: Record<string, number>, answers: [number, string, boolean][], today: number): TopicTask[] {
+  const t = TOPICS[topic];
+  const mine = (k: string) => BY_KEY.get(k)?.topic === topic;
+  const own = Object.values(cards).filter((c) => mine(c.wordId));
+  const out: TopicTask[] = [];
+  if (own.length) {
+    const due = own.filter((c) => isDue(c, today)).length;
+    out.push({ id: 'review', done: due === 0, count: due });
+  }
+  const learnedToday = own.filter((c) => c.learnedOn === today).length;
+  const group = t.groups.find((g) => verbsOf(g.id).some((v) => !cards[v.key]));
+  if (group || learnedToday) {
+    const fresh = group ? verbsOf(group.id).filter((v) => !cards[v.key]) : [];
+    out.push({ id: 'learn', done: !group || learnedToday >= DAILY_NEW, count: Math.min(DAILY_NEW, fresh.length), group, sample: fresh.slice(0, 3).map((v) => v.base) });
+  }
+  const hard = Object.keys(mistakes).filter((k) => mine(k) && mistakes[k] > 0).length;
+  const wrongBefore = new Set<string>();
+  let hardDone = false;
+  for (const [d, k, ok] of answers) {
+    if (!mine(k)) continue;
+    if (d === today && ok && wrongBefore.has(k)) hardDone = true;
+    if (!ok) wrongBefore.add(k);
+  }
+  if (hard || hardDone) out.push({ id: 'hard', done: hardDone, count: hard });
+  return out;
 }

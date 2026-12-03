@@ -2,13 +2,15 @@ import { Feather } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Fragment, useMemo, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
-import { BackHeader, Group, Screen, T } from '@/components/ui';
-import { GroupMark, TintRow, VerbRow, VerbStatsBar, WeekPill } from '@/components/VerbParts';
+import { BackHeader, Group, RoundIconButton, Screen, T } from '@/components/ui';
+import { GroupMark, VerbRow } from '@/components/VerbParts';
+import { TodayCard, TopicHero } from '@/components/TopicDash';
+import { shuffle } from '@/lib/drill';
 import { useStore } from '@/lib/store';
 import { colors, font } from '@/lib/theme';
-import { searchVerbs, TOPICS, verbByBase, verbsOf, verbStats, verbStatus, type TopicId } from '@/lib/verbs';
+import { searchVerbs, topicTasks, TOPICS, verbsOf, verbStats, verbStatus, type TopicId, type TopicTask } from '@/lib/verbs';
 
-/** «Noto'g'ri fe'llar» yoki «Sifat darajalari» bo'limi (?t=adj): qidiruv, progress, Qiyinlar, Guruhlar | Hammasi */
+/** «Noto'g'ri fe'llar» yoki «Sifat darajalari» bo'limi (?t=adj): dashbord (halqa, bugungi vazifa), guruhlar | hammasi, qidiruv */
 export default function VerbsHub() {
   const { t } = useLocalSearchParams<{ t?: string }>();
   const topic = TOPICS[(t === 'adj' ? 'adj' : 'verbs') as TopicId];
@@ -16,9 +18,22 @@ export default function VerbsHub() {
   const { state, today } = useStore();
   const [q, setQ] = useState('');
   const [tab, setTab] = useState<'groups' | 'all'>('groups');
+  const [searching, setSearching] = useState(false);
+  const tasks = topicTasks(topic.id, state.verbs, state.verbMistakes, state.verbAnswers ?? [], today);
+  const run = (task: TopicTask) => {
+    if (task.id === 'review') return router.push({ pathname: '/verb-session', params: { mode: 'review', t: topic.id } });
+    if (task.id === 'hard') return router.push({ pathname: '/verb-session', params: { mode: 'hard', t: topic.id } });
+    if (task.group) router.push({ pathname: '/verb-session', params: { mode: 'learn', group: task.group.id } });
+  };
+  // Hammasi bajarilgach: yana yangilar yoki o'rganilganlardan aralash mashq
+  const extra = () => {
+    const g = topic.groups.find((x) => verbsOf(x.id).some((v) => !state.verbs[v.key]));
+    if (g) return router.push({ pathname: '/verb-session', params: { mode: 'learn', group: g.id } });
+    const started = ITEMS.filter((v) => state.verbs[v.key]);
+    router.push({ pathname: '/verb-session', params: { mode: 'practice', list: shuffle(started).slice(0, 10).map((v) => v.key).join(','), nonce: String(Date.now()) } });
+  };
   const status = (base: string) => verbStatus(state.verbs[base]);
   const st = verbStats(state.verbs, state.verbMistakes, state.verbAnswers ?? [], today, topic.id);
-  const hard = Object.keys(state.verbMistakes).filter((b) => verbByBase(b)?.topic === topic.id).length;
   const results = useMemo(() => searchVerbs(q, topic.id), [q, topic.id]);
   const open = (base: string) => router.push({ pathname: '/verbs/[base]', params: { base } });
 
@@ -33,11 +48,13 @@ export default function VerbsHub() {
 
   return (
     <Screen>
-      <BackHeader title={topic.title} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 50, paddingHorizontal: 14, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: q ? colors.forest : colors.line }}>
+      <BackHeader title={topic.title} right={
+        <RoundIconButton icon={searching ? 'x' : 'search'} label={searching ? 'Qidiruvni yopish' : 'Qidirish'} onPress={() => { setSearching(!searching); setQ(''); }} />
+      } />
+      {searching ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 50, paddingHorizontal: 14, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: q ? colors.forest : colors.line }}>
         <Feather name="search" size={19} color={colors.muted} />
         <TextInput value={q} onChangeText={setQ} placeholder={topic.search} placeholderTextColor={colors.placeholder}
-          autoCapitalize="none" autoCorrect={false} returnKeyType="search" accessibilityLabel={topic.search}
+          autoCapitalize="none" autoCorrect={false} returnKeyType="search" accessibilityLabel={topic.search} autoFocus
           style={{ flex: 1, fontFamily: font.medium, fontSize: 16, color: colors.ink, paddingVertical: 0 }} />
         {q ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Tozalash" hitSlop={8} onPress={() => setQ('')}
@@ -45,7 +62,7 @@ export default function VerbsHub() {
             <Feather name="x" size={13} color={colors.muted} />
           </Pressable>
         ) : null}
-      </View>
+      </View> : null}
 
       {q.trim() ? (
         results.length ? (
@@ -59,43 +76,14 @@ export default function VerbsHub() {
         )
       ) : (
         <>
-          <View style={{ backgroundColor: colors.surface, borderRadius: 22, padding: 18, gap: 14 }}
-            accessibilityLabel={`${st.started} ta ${topic.unit} o'rganildi, jami ${ITEMS.length}. Mustahkam ${st.strong}, takrorlashda ${st.growing}, qiyin ${st.hard}`}>
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
-              <T w="extrabold" size={30} style={{ letterSpacing: -0.6 }}>{st.started}</T>
-              <T w="semibold" size={15} color={colors.faint} style={{ flex: 1 }}>/ {ITEMS.length} {topic.unit} o'rganildi</T>
-              <WeekPill n={st.week} />
-            </View>
-            <VerbStatsBar st={st} total={ITEMS.length} />
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              {([[st.strong, 'Mustahkam', colors.forest, 1], [st.growing, 'Takrorlashda', colors.lime, 1], [st.hard, 'Qiyin', colors.error, 0.55]] as const).map(([n, l, c, o]) => (
-                <View key={l} style={{ flex: 1, borderRadius: 14, backgroundColor: colors.surfaceMuted, paddingVertical: 9, paddingHorizontal: 10 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c, opacity: o }} />
-                    <T w="extrabold" size={20}>{n}</T>
-                  </View>
-                  <T w="semibold" size={11.5} color={colors.muted} numberOfLines={1} adjustsFontSizeToFit>{l}</T>
-                </View>
-              ))}
-            </View>
-            {st.accuracy !== null ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.divider }}>
-                <Feather name="target" size={15} color={colors.muted} />
-                <T size={13} color={colors.muted}>Aniqlik <T w="extrabold" size={13}>{st.accuracy}%</T> · oxirgi 30 javob</T>
-              </View>
-            ) : null}
-          </View>
+          <TopicHero total={ITEMS.length} unit={topic.unit} st={st} />
+          <TodayCard unit={topic.unit} tasks={tasks} onRun={run} onExtra={extra} />
 
-          {hard ? <TintRow icon="alert-circle" tint={colors.peach} accent={colors.error} title="Qiyinlar" sub={`${hard} ta ${topic.unit} · xato qilganlaringiz`}
-            onPress={() => router.push({ pathname: '/verb-session', params: { mode: 'hard', t: topic.id } })} /> : null}
-
-          <View style={{ flexDirection: 'row', padding: 4, gap: 4, borderRadius: 16, backgroundColor: colors.surface }} accessibilityRole="tablist">
-            {([['groups', 'Guruhlar'], ['all', `Hammasi · ${ITEMS.length}`]] as const).map(([k, l]) => (
-              <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} onPress={() => setTab(k)}
-                style={{ flex: 1, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: tab === k ? colors.forest : 'transparent' }}>
-                <T w={tab === k ? 'extrabold' : 'semibold'} size={14.5} color={tab === k ? '#FFFFFF' : colors.muted}>{l}</T>
-              </Pressable>
-            ))}
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 4, marginHorizontal: 4 }}>
+            <T w="extrabold" size={18} accessibilityRole="header">{tab === 'groups' ? 'Guruhlar' : `Hammasi · ${ITEMS.length}`}</T>
+            <Pressable accessibilityRole="button" hitSlop={10} onPress={() => setTab(tab === 'groups' ? 'all' : 'groups')}>
+              <T w="bold" size={13.5} color={colors.forestText}>{tab === 'groups' ? `Hammasi ${ITEMS.length}` : 'Guruhlar'}</T>
+            </Pressable>
           </View>
 
           {tab === 'groups' ? (
@@ -107,19 +95,19 @@ export default function VerbsHub() {
                 return (
                   <Pressable key={g.id} accessibilityRole="button" accessibilityLabel={`${g.title}: ${list.length} ta ${topic.unit}, ${done} tasi o'rganildi`}
                     onPress={() => router.push({ pathname: '/verbs/group/[id]', params: { id: g.id } })}
-                    style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 66, paddingVertical: 8, paddingLeft: 14, paddingRight: 12, borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider, opacity: pressed ? 0.7 : 1 })}>
+                    style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 76, paddingVertical: 12, paddingLeft: 14, paddingRight: 16, borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider, opacity: pressed ? 0.7 : 1 })}>
                     <View style={{ width: g.formula ? 74 : 56 }}><GroupMark group={g} /></View>
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <T w="extrabold" size={15.5} numberOfLines={1}>{g.title}</T>
-                      {s ? <T size={13} color={colors.muted} numberOfLines={1}>{s.base} · {s.past} · {s.part}</T> : null}
-                    </View>
-                    {done === list.length ? (
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-                        <Feather name="check" size={13} color={colors.forestText} />
-                        <T w="extrabold" size={13} color={colors.forestText}>{done}/{list.length}</T>
+                    <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                        <T w="extrabold" size={15.5} numberOfLines={1} style={{ flex: 1 }}>{g.title}</T>
+                        {done === list.length ? <Feather name="check" size={15} color={colors.forestText} accessibilityLabel="Yopilgan" />
+                          : <T w="bold" size={13} color={done ? colors.ink : colors.faint}>{done}/{list.length}</T>}
                       </View>
-                    ) : done ? <T w="extrabold" size={13}>{done}/{list.length}</T> : <T size={13} color={colors.faint}>{list.length} ta</T>}
-                    <Feather name="chevron-right" size={17} color={colors.faint} />
+                      {s ? <T size={13} color={colors.muted} numberOfLines={1}>{s.base} · {s.past} · {s.part}</T> : null}
+                      <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.divider, overflow: 'hidden', marginTop: 6 }}>
+                        <View style={{ width: `${(done / list.length) * 100}%`, height: 6, borderRadius: 3, backgroundColor: done === list.length ? colors.forest : colors.lime }} />
+                      </View>
+                    </View>
                   </Pressable>
                 );
               })}

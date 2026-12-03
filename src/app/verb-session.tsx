@@ -39,10 +39,10 @@ export default function VerbSession() {
       if (v) return [v, ...verbsOf(v.group).filter((x) => x !== v && isNew(x)).slice(0, GROUP_SIZE - 1)];
       return p.group ? verbsOf(p.group as Verb['group']).filter(isNew).slice(0, GROUP_SIZE) : [];
     }
-    if (mode === 'review') {
-      return Object.values(state.verbs).filter((c) => isDue(c, today)).sort((a, b) => a.due - b.due).map((c) => byBase(c.wordId)).filter((v): v is Verb => !!v).slice(0, 10);
-    }
     const tp: TopicId = p.t === 'adj' ? 'adj' : 'verbs';
+    if (mode === 'review') {
+      return Object.values(state.verbs).filter((c) => isDue(c, today) && (!p.t || verbByBase(c.wordId)?.topic === tp)).sort((a, b) => a.due - b.due).map((c) => byBase(c.wordId)).filter((v): v is Verb => !!v).slice(0, 10);
+    }
     const bases = mode === 'hard' ? Object.keys(state.verbMistakes).filter((k) => verbByBase(k)?.topic === tp) : String(p.list ?? '').split(',');
     return bases.map(byBase).filter((v): v is Verb => !!v).slice(0, 10);
   });

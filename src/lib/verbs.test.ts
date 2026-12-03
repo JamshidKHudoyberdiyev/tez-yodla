@@ -1,4 +1,4 @@
-import { ADJ_GROUPS, ADJS, chipsOf, chunksOf, first, formOk, GROUPS, groupOf, pairOf, searchVerbs, sentencesOf, verbByBase, VERBS, verbsOf, verbStats, verbStatus } from './verbs';
+import { ADJ_GROUPS, ADJS, topicTasks, chipsOf, chunksOf, first, formOk, GROUPS, groupOf, pairOf, searchVerbs, sentencesOf, verbByBase, VERBS, verbsOf, verbStats, verbStatus } from './verbs';
 import { newCard } from './srs';
 
 describe('verbs', () => {
@@ -96,5 +96,32 @@ describe('sifat darajalari', () => {
     const cards = { buy: c('buy'), 'adj:good': c('adj:good'), 'adj:big': c('adj:big') };
     expect(verbStats(cards, {}, [], 100).started).toBe(1);
     expect(verbStats(cards, {}, [], 100, 'adj').started).toBe(2);
+  });
+});
+
+describe('bugungi vazifa', () => {
+  const c = (b: string, due: number, learnedOn = 90) => ({ ...newCard(b), state: 'review' as const, stage: 1, due, learnedOn });
+  it('yangi foydalanuvchi: faqat 5 ta yangi (birinchi guruhdan)', () => {
+    const t = topicTasks('verbs', {}, {}, [], 100);
+    expect(t.map((x) => x.id)).toEqual(['learn']);
+    expect(t[0].done).toBe(false);
+    expect(t[0].group?.id).toBe('aaa');
+    expect(t[0].count).toBe(5);
+  });
+  it('takrorlash vaqti kelganda bajarilmagan, qolmasa bajarilgan', () => {
+    expect(topicTasks('verbs', { cut: c('cut', 100) }, {}, [], 100)[0]).toMatchObject({ id: 'review', done: false, count: 1 });
+    expect(topicTasks('verbs', { cut: c('cut', 103) }, {}, [], 100)[0]).toMatchObject({ id: 'review', done: true });
+  });
+  it('bugun 5 ta o\'rganilsa — yangi bajarilgan; mavzular aralashmaydi', () => {
+    const cards = Object.fromEntries(['cut', 'hit', 'let', 'put', 'set'].map((b) => [b, c(b, 101, 100)]));
+    const t = topicTasks('verbs', cards, {}, [], 100);
+    expect(t.find((x) => x.id === 'learn')?.done).toBe(true);
+    expect(topicTasks('adj', cards, {}, [], 100).map((x) => x.id)).toEqual(['learn']);
+  });
+  it('qiyinlar: avval xato, bugun to\'g\'ri — bajarilgan', () => {
+    const cards = { cut: c('cut', 105) };
+    expect(topicTasks('verbs', cards, { cut: 2 }, [[99, 'cut', false]], 100).find((x) => x.id === 'hard')).toMatchObject({ done: false, count: 1 });
+    expect(topicTasks('verbs', cards, { cut: 1 }, [[99, 'cut', false], [100, 'cut', true]], 100).find((x) => x.id === 'hard')?.done).toBe(true);
+    expect(topicTasks('verbs', cards, {}, [[99, 'cut', false], [100, 'cut', true]], 100).find((x) => x.id === 'hard')?.done).toBe(true);
   });
 });
