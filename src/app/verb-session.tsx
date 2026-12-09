@@ -191,7 +191,7 @@ function RetryOffer({ list, onSkip, onStart }: { list: Verb[]; onSkip: () => voi
           </View>
         ))}
       </Group>
-      <T size={13} color={colors.faint} style={{ textAlign: 'center' }}>{list.length} ta savol · 1 daqiqacha</T>
+      <T size={13} color={colors.muted} style={{ textAlign: 'center' }}>{list.length} ta savol · 1 daqiqacha</T>
     </Screen>
   );
 }
@@ -260,7 +260,7 @@ function Done({ mode, verbs, known, wrong, retryOk, group, before }: { mode: Mod
           );
         })}
       </Group>
-      <T size={13} color={colors.faint} style={{ textAlign: 'center' }}>Takrorlash bosh sahifadagi «Takrorlash»da chiqadi.</T>
+      <T size={13} color={colors.muted} style={{ textAlign: 'center' }}>Takrorlash bosh sahifadagi «Takrorlash»da chiqadi.</T>
     </Screen>
   );
 }

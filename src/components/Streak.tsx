@@ -154,7 +154,7 @@ export function StreakStrip({ info, today }: { info: StreakInfo; today: number }
                 <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: look.bg, borderWidth: look.bw, borderColor: look.bc, borderStyle: st === 'today' ? 'dashed' : 'solid', alignItems: 'center', justifyContent: 'center' }}>
                   {st === 'done' || st === 'todayDone' ? <Feather name="check" size={13} color={st === 'todayDone' ? colors.limeInk : colors.lime} /> : st === 'frozen' ? <SnowArt size={13} /> : null}
                 </View>
-                <T w="bold" size={10} color={isToday ? colors.ink : colors.faint}>{WEEKDAYS[i]}</T>
+                <T w="bold" size={10} color={isToday ? colors.ink : colors.muted}>{WEEKDAYS[i]}</T>
               </View>
             );
           })}
@@ -165,7 +165,7 @@ export function StreakStrip({ info, today }: { info: StreakInfo; today: number }
             <SnowArt size={13} />
             <T w="extrabold" size={14} color={colors.blue}>{info.freezes}</T>
           </View>
-          <T size={10} color={colors.faint}>zaxira</T>
+          <T size={10} color={colors.muted}>zaxira</T>
         </View>
       </View>
       {note ? <T w="semibold" size={12} color={note.color}>{note.text}</T> : null}

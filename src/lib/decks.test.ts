@@ -1,4 +1,6 @@
-import { cardsByWord, deckProgress, wordStatus } from './decks';
+import { cardsByWord, deckProgress, OTHER_SENSE, senseKey, wordStatus } from './decks';
+import { WORDS } from '../data/words';
+import { todayPlan } from './plan';
 import { completeLearning, gradeCard, newCard } from './srs';
 
 const T = 20000;
@@ -27,5 +29,27 @@ describe("to'plam holati", () => {
     const cards = { 'core:bread': completeLearning(newCard('core:bread'), T) };
     expect(deckProgress([kit], cards).started).toBe(0);
     expect(deckProgress([kit], cards, cardsByWord([core, kit], cards)).started).toBe(1);
+  });
+
+  test("boshqa ma'nodagi so'z (tie: bog'lamoq / galstuk) alohida o'rgatiladi", () => {
+    const a2 = { id: 'a2:tie', word: 'tie', translation: "bog'lamoq", deckId: 'a2' };
+    const clo = { id: 'clothes:tie', word: 'tie', translation: 'galstuk', deckId: 'clothes' };
+    expect(senseKey(a2)).toBe('tie');
+    expect(senseKey(clo)).toBe('tie#clothes');
+    const cards = { 'a2:tie': completeLearning(newCard('a2:tie'), T) };
+    expect(deckProgress([clo], cards, cardsByWord([a2, clo], cards)).started).toBe(0);
+    const p = todayPlan({ words: [a2, clo] as never, cards, activeDecks: ['a2', 'clothes'], knownLemmas: new Set(), dailyNew: 5, log: {}, today: T });
+    expect(p.newWords.map((w) => w.id)).toEqual(['clothes:tie']);
+  });
+
+  test("omonimlar ro'yxatidagi har so'z haqiqatan o'sha to'plamda bor va tarjimasi boshqacha", () => {
+    for (const [word, decks] of Object.entries(OTHER_SENSE)) {
+      const all = WORDS.filter((w) => w.word.toLowerCase() === word);
+      for (const d of decks) {
+        const here = all.find((w) => w.deckId === d);
+        expect(here).toBeDefined();
+        expect(all.some((w) => w.deckId !== d && w.translation !== here!.translation)).toBe(true);
+      }
+    }
   });
 });

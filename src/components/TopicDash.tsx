@@ -101,7 +101,7 @@ export function TodayCard({ unit, tasks, onRun, onExtra }: {
                 <Feather name={m.icon} size={20} color={fg} />
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
-                <T w="bold" size={15.5} color={t.done ? colors.faint : colors.ink} numberOfLines={1} style={t.done ? { textDecorationLine: 'line-through' } : undefined}>{x.title}</T>
+                <T w="bold" size={15.5} color={t.done ? colors.muted : colors.ink} numberOfLines={1} style={t.done ? { textDecorationLine: 'line-through' } : undefined}>{x.title}</T>
                 <T size={12.5} color={colors.muted} numberOfLines={1}>{x.sub}</T>
               </View>
               {t.done ? (

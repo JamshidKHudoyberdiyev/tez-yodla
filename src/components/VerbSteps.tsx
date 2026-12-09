@@ -235,7 +235,7 @@ export function FillStep({ verb, header, onDone, prefix = '' }: { verb: Verb; he
                 <Pressable accessibilityRole="button" accessibilityLabel="Tarjimani ko'rish" hitSlop={8} onPress={() => setShown([...shown, i])}
                   style={{ flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', paddingVertical: 2 }}>
                   <Feather name="eye" size={13} color={colors.faint} />
-                  <T w="semibold" size={12.5} color={colors.faint}>tarjima</T>
+                  <T w="semibold" size={12.5} color={colors.muted}>tarjima</T>
                 </Pressable>
               )}
               {r === false ? <T size={13} color={colors.wrongInk}>To'g'risi: <T w="extrabold" size={13} color={colors.wrongInk}>{s.word}</T></T> : null}
@@ -257,7 +257,7 @@ export function FillStep({ verb, header, onDone, prefix = '' }: { verb: Verb; he
               );
             })}
           </View>
-          <T size={13} color={colors.faint} style={{ textAlign: 'center' }}>So'zni bosing — bo'sh joyga tushadi. Qaytarish uchun gapdagisini bosing.</T>
+          <T size={13} color={colors.muted} style={{ textAlign: 'center' }}>So'zni bosing — bo'sh joyga tushadi. Qaytarish uchun gapdagisini bosing.</T>
         </>
       )}
     </Screen>

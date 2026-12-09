@@ -274,7 +274,7 @@ function StageSheet({ stage: s, index, today, dueTotal, onWater, onClose }: {
     );
   };
   const section = (title: string, n: number) => (
-    <T w="extrabold" size={12} color={colors.faint} style={{ letterSpacing: 0.8, marginTop: 10 }}>{title} · {n}</T>
+    <T w="extrabold" size={12} color={colors.muted} style={{ letterSpacing: 0.8, marginTop: 10 }}>{title} · {n}</T>
   );
 
   return (

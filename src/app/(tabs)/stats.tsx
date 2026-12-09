@@ -192,7 +192,7 @@ function TopicCard({ id, st }: { id: TopicId; st: VerbStats }) {
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
         <T w="extrabold" size={26}>{st.started}</T>
-        <T w="semibold" size={14} color={colors.faint} style={{ flex: 1 }}>/ {total}</T>
+        <T w="semibold" size={14} color={colors.muted} style={{ flex: 1 }}>/ {total}</T>
         <WeekPill n={st.week} />
       </View>
       <VerbStatsBar st={st} total={total} />

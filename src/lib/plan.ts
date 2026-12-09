@@ -1,5 +1,6 @@
 import { Card, isDue, isHardWord, GROUP_SIZE } from './srs';
 import type { Level, Word } from '../data/words';
+import { senseKey } from './decks';
 
 export interface DayLog {
   newLearned: number;
@@ -118,7 +119,7 @@ export function todayPlan(input: PlanInput): TodayPlan {
   const newLeftToday = input.extraNew ?? Math.max(0, input.dailyNew - learnedToday);
   // Bir xil so'z bir nechta to'plamda bo'lsa (masalan, "honey"), u faqat bir marta o'rgatiladi.
   const taken = new Set(
-    input.words.filter((w) => input.cards[w.id] && input.cards[w.id].state !== 'new').map((w) => w.word.toLowerCase()),
+    input.words.filter((w) => input.cards[w.id] && input.cards[w.id].state !== 'new').map(senseKey),
   );
   // To'plamlar navbatma-navbat so'z beradi (eng oxirgi qo'shilgan to'plamdan boshlab).
   // Aks holda katta to'plam (1000 so'z) kunlik limitni doim to'ldirib, yangi mavzu so'zlariga navbat kelmasdi.
@@ -142,8 +143,8 @@ export function todayPlan(input: PlanInput): TodayPlan {
       let i = pos.get(d)!;
       while (i < list.length) {
         const w = list[i++];
-        const key = w.word.toLowerCase();
-        if (input.knownLemmas.has(key) || taken.has(key)) continue;
+        const key = senseKey(w);
+        if (input.knownLemmas.has(w.word.toLowerCase()) || taken.has(key)) continue;
         taken.add(key);
         newWords.push(w);
         progressed = true;

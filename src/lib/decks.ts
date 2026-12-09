@@ -26,6 +26,31 @@ export interface DeckProgress {
   started: number;
 }
 
+/**
+ * Bir xil yoziladigan, lekin mavzu to'plamida BOSHQA MA'NODAGI so'zlar (omonimlar).
+ * Masalan «tie»: daraja to'plamida «bog'lamoq», Kiyim to'plamida «galstuk».
+ * Bunday so'z o'sha to'plamda alohida so'z sifatida o'rgatiladi.
+ */
+export const OTHER_SENSE: Record<string, string[]> = {
+  break: ['school'],
+  tie: ['clothes'],
+  land: ['travel'],
+  gate: ['travel'],
+  clear: ['weather'],
+  fine: ['city'],
+  underground: ['city'],
+  bypass: ['city'],
+  scroll: ['tech'],
+  crash: ['tech'],
+  tackle: ['sport'],
+};
+
+/** Takrorlanmaslik kaliti: odatda so'zning o'zi, omonimda — so'z#to'plam */
+export function senseKey(w: Pick<Word, 'word' | 'deckId'>): string {
+  const base = w.word.toLowerCase();
+  return OTHER_SENSE[base]?.includes(w.deckId) ? `${base}#${w.deckId}` : base;
+}
+
 const rank = (c: Card) => (c.state === 'mastered' ? 100 : c.state === 'review' ? 10 + c.stage : 1);
 
 /**
@@ -37,7 +62,7 @@ export function cardsByWord(words: Word[], cards: Record<string, Card>): Map<str
   for (const w of words) {
     const c = cards[w.id];
     if (!c || c.state === 'new') continue;
-    const k = w.word.toLowerCase();
+    const k = senseKey(w);
     const prev = m.get(k);
     if (!prev || rank(c) > rank(prev)) m.set(k, c);
   }
@@ -48,7 +73,7 @@ export function cardsByWord(words: Word[], cards: Record<string, Card>): Map<str
 export function cardOf(w: Word, cards: Record<string, Card>, byWord?: Map<string, Card>): Card | undefined {
   const own = cards[w.id];
   if (own && own.state !== 'new') return own;
-  return byWord?.get(w.word.toLowerCase()) ?? own;
+  return byWord?.get(senseKey(w)) ?? own;
 }
 
 export function deckProgress(words: Word[], cards: Record<string, Card>, byWord?: Map<string, Card>): DeckProgress {

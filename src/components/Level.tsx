@@ -26,7 +26,7 @@ export function LevelLadder({ level, tall = false }: { level: string; tall?: boo
             {st === 'cur' ? <View style={{ paddingHorizontal: 7, paddingVertical: 1, borderRadius: 999, backgroundColor: colors.inverse }}><T w="extrabold" size={10} color="#FFFFFF">Siz</T></View> : null}
             <View style={{ alignSelf: 'stretch', height: (tall ? 36 : 30) + i * step, borderRadius: 10, backgroundColor: st === 'done' ? colors.forest : st === 'cur' ? colors.lime : colors.track, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 5,
               borderWidth: st === 'cur' ? 2 : 0, borderColor: colors.forestLine }}>
-              <T w="extrabold" size={13} color={st === 'done' ? colors.lime : st === 'cur' ? colors.forestDeep : colors.faint}>{l.id}</T>
+              <T w="extrabold" size={13} color={st === 'done' ? colors.lime : st === 'cur' ? colors.forestDeep : colors.muted}>{l.id}</T>
             </View>
             <T w={st === 'cur' ? 'extrabold' : 'medium'} size={9} color={st === 'cur' ? colors.ink : colors.muted} numberOfLines={1} adjustsFontSizeToFit>{l.name}</T>
           </View>

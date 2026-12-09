@@ -105,7 +105,7 @@ export default function VerbsHub() {
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                         <T w="extrabold" size={15.5} numberOfLines={1} style={{ flex: 1 }}>{g.title}</T>
                         {done === list.length ? <Feather name="check" size={15} color={colors.forestText} accessibilityLabel="Yopilgan" />
-                          : <T w="bold" size={13} color={done ? colors.ink : colors.faint}>{done}/{list.length}</T>}
+                          : <T w="bold" size={13} color={done ? colors.ink : colors.muted}>{done}/{list.length}</T>}
                       </View>
                       {s ? <T size={13} color={colors.muted} numberOfLines={1}>{s.base} · {s.past} · {s.part}</T> : null}
                       <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.divider, overflow: 'hidden', marginTop: 6 }}>
@@ -119,7 +119,7 @@ export default function VerbsHub() {
           ) : (
             letters.map(([letter, list]) => (
               <Fragment key={letter}>
-                <T w="extrabold" size={13} color={colors.faint} style={{ marginLeft: 4, marginBottom: -8 }}>{letter}</T>
+                <T w="extrabold" size={13} color={colors.muted} style={{ marginLeft: 4, marginBottom: -8 }}>{letter}</T>
                 <Group>{list.map((v, i) => <VerbRow key={v.key} verb={v} status={status(v.key)} first={i === 0} onPress={() => open(v.key)} />)}</Group>
               </Fragment>
             ))

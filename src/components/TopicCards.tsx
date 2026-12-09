@@ -16,7 +16,7 @@ function RingNum({ size, stroke, done, total }: { size: number; stroke: number; 
     <View style={{ width: size, height: size }}>
       <Ring size={size} stroke={stroke} value={total ? done / total : 0} track={colors.divider} color={colors.lime} />
       <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
-        <T w="extrabold" size={16} color={done ? colors.ink : colors.faint} style={{ fontVariant: ['tabular-nums'] }}>{done}</T>
+        <T w="extrabold" size={16} color={done ? colors.ink : colors.muted} style={{ fontVariant: ['tabular-nums'] }}>{done}</T>
       </View>
     </View>
   );
