@@ -10,14 +10,14 @@ import { StreakResult } from '@/components/StreakResult';
 import { MILESTONES, type StreakInfo } from '@/lib/streak';
 import { Button, Group, RoundIconButton, Screen, SectionLabel, T } from '@/components/ui';
 import { FormsLine } from '@/components/VerbParts';
-import { FillStep, LearnStep, PairStep, PastStep, WriteStep } from '@/components/VerbSteps';
+import { FillStep, LearnStep, PairStep, ParticleStep, PastStep, RecallStep, WriteStep } from '@/components/VerbSteps';
 import { GROUP_SIZE, isDue } from '@/lib/srs';
 import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
 import { pairOf, TOPICS, verbByBase, verbsOf, verbStatus, type TopicId, type Verb } from '@/lib/verbs';
 
 type Mode = 'learn' | 'review' | 'hard' | 'practice';
-type Step = 'learn' | 'past' | 'fill' | 'pair' | 'write';
+type Step = 'learn' | 'past' | 'fill' | 'pair' | 'write' | 'particle' | 'recall';
 
 /**
  * Noto'g'ri fe'llar / sifat darajalari mashg'uloti (fe'l yoki sifat — elementning o'zidan aniqlanadi).
@@ -40,7 +40,7 @@ export default function VerbSession() {
       if (v) return [v, ...verbsOf(v.group).filter((x) => x !== v && isNew(x)).slice(0, GROUP_SIZE - 1)];
       return p.group ? verbsOf(p.group as Verb['group']).filter(isNew).slice(0, GROUP_SIZE) : [];
     }
-    const tp: TopicId = p.t === 'adj' ? 'adj' : 'verbs';
+    const tp: TopicId = p.t === 'adj' || p.t === 'pv' ? p.t : 'verbs';
     if (mode === 'review') {
       return Object.values(state.verbs).filter((c) => isDue(c, today) && (!p.t || verbByBase(c.wordId)?.topic === tp)).sort((a, b) => a.due - b.due).map((c) => byBase(c.wordId)).filter((v): v is Verb => !!v).slice(0, 10);
     }
@@ -49,6 +49,8 @@ export default function VerbSession() {
   });
 
   const steps = useMemo<Step[]>(() => {
+    // Phrasal verbs: tanishish → kichik so'zni tanlash → gaplar → tarjimadan yozish
+    if (verbs[0]?.topic === 'pv') return [...(mode === 'learn' ? (['learn'] as Step[]) : []), 'particle', 'fill', 'recall'];
     const pair = verbs.some((v) => pairOf(v));
     return [...(mode === 'learn' ? (['learn', 'past'] as Step[]) : []), 'fill', ...(pair ? (['pair'] as Step[]) : []), 'write'];
   }, [verbs, mode]);
@@ -141,11 +143,14 @@ export default function VerbSession() {
         {comboChip}
       </View>
     );
-    return <WriteStep key={`retry-${rv.key}`} verb={rv} header={rHeader} onDone={(ok) => {
+    const retryDone = (ok: boolean) => {
       setRun(ok ? run + 1 : 0);
       if (ok) setRetryOk([...retryOk, rv.key]);
       if (retryIdx + 1 < list.length) setRetryIdx(retryIdx + 1); else setDone(true);
-    }} />;
+    };
+    return rv.topic === 'pv'
+      ? <RecallStep key={`retry-${rv.key}`} verb={rv} header={rHeader} onDone={retryDone} />
+      : <WriteStep key={`retry-${rv.key}`} verb={rv} header={rHeader} onDone={retryDone} />;
   }
   if (!verb) return null;
 
@@ -160,6 +165,8 @@ export default function VerbSession() {
   if (step === 'past') return <PastStep key={key} verb={verb} header={headerC} onDone={answered} />;
   if (step === 'fill') return <FillStep key={key} verb={verb} header={headerC} onDone={answered} />;
   if (step === 'pair') return <PairStep key={key} verb={verb} header={headerC} onDone={answered} />;
+  if (step === 'particle') return <ParticleStep key={key} verb={verb} header={headerC} onDone={answered} form={mode === 'learn' ? 0 : 1} />;
+  if (step === 'recall') return <RecallStep key={key} verb={verb} header={headerC} onDone={answered} />;
   return <WriteStep key={key} verb={verb} header={headerC} onDone={answered} />;
 }
 
@@ -242,7 +249,7 @@ function Done({ mode, verbs, known, wrong, retryOk, group, before }: { mode: Mod
           </View>
         ) : null}
       </View>
-      <SectionLabel>{verbs[0].topic === 'adj' ? 'Sifatlar' : "Fe'llar"}</SectionLabel>
+      <SectionLabel>{TOPICS[verbs[0].topic].plural}</SectionLabel>
       <Group>
         {verbs.map((v, i) => {
           const isKnown = known.includes(v.key);

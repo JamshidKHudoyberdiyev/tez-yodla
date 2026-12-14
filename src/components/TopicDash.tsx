@@ -76,39 +76,36 @@ export function TodayCard({ unit, tasks, onRun, onExtra }: {
   const done = tasks.filter((t) => t.done).length;
   const next = tasks.find((t) => !t.done);
   const allDone = !next;
+  /** Bajarilgan vazifa ro'yxatdan yo'qoladi — faqat qolganlari ko'rinadi */
+  const left = tasks.filter((t) => !t.done);
   return (
     <View style={{ backgroundColor: colors.surface, borderRadius: 24, overflow: 'hidden' }}>
       <View style={{ paddingHorizontal: 16, paddingTop: 16, gap: 8 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
           <T w="extrabold" size={18} accessibilityRole="header">Bugungi vazifa</T>
-          <T w="bold" size={13} color={colors.forestText}>{done} / {tasks.length} bajarildi</T>
+          {left.length ? <T w="bold" size={13} color={colors.forestText}>{left.length} tasi qoldi</T> : null}
         </View>
         <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.divider, overflow: 'hidden' }}>
           <View style={{ width: `${tasks.length ? (done / tasks.length) * 100 : 0}%`, height: 8, borderRadius: 4, backgroundColor: colors.lime }} />
         </View>
       </View>
       <View style={{ marginTop: 4 }}>
-        {tasks.map((t, i) => {
+        {left.map((t, i) => {
           const m = META[t.id];
           const x = texts(t, unit);
           const bg = m.tone === 'blue' ? colors.blueSoft : m.tone === 'peach' ? colors.peach : colors.limeSoft;
           const fg = m.tone === 'blue' ? colors.blue : m.tone === 'peach' ? colors.error : colors.forestText;
           return (
-            <Pressable key={t.id} accessibilityRole="button" accessibilityState={{ checked: t.done }} accessibilityLabel={`${x.title}. ${x.sub}${t.done ? '. Bajarildi' : ''}`}
-              disabled={t.done && t.id !== 'learn'} onPress={() => (t.done ? onExtra() : onRun(t))}
+            <Pressable key={t.id} accessibilityRole="button" accessibilityLabel={`${x.title}. ${x.sub}`} onPress={() => onRun(t)}
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 16, borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider, opacity: pressed ? 0.7 : 1 })}>
               <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
                 <Feather name={m.icon} size={20} color={fg} />
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
-                <T w="bold" size={15.5} color={t.done ? colors.muted : colors.ink} numberOfLines={1} style={t.done ? { textDecorationLine: 'line-through' } : undefined}>{x.title}</T>
+                <T w="bold" size={15.5} numberOfLines={1}>{x.title}</T>
                 <T size={12.5} color={colors.muted} numberOfLines={1}>{x.sub}</T>
               </View>
-              {t.done ? (
-                <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: colors.forest, alignItems: 'center', justifyContent: 'center' }}>
-                  <Feather name="check" size={15} color="#FFFFFF" />
-                </View>
-              ) : t.id === 'review' && t.count ? (
+              {t.id === 'review' && t.count ? (
                 <View style={{ minWidth: 26, height: 24, paddingHorizontal: 8, borderRadius: 12, backgroundColor: colors.blueSoft, alignItems: 'center', justifyContent: 'center' }}>
                   <T w="extrabold" size={12.5} color={colors.blue}>{t.count}</T>
                 </View>
@@ -118,7 +115,7 @@ export function TodayCard({ unit, tasks, onRun, onExtra }: {
         })}
       </View>
       <View style={{ padding: 16, paddingTop: 6 }}>
-        {allDone ? <T w="bold" size={14} color={colors.forestText} style={{ textAlign: 'center', marginBottom: 10 }}>Bugungi vazifa bajarildi — zo'r!</T> : null}
+        {allDone ? <T w="bold" size={14} color={colors.forestText} style={{ textAlign: 'center', marginVertical: 10 }}>Bugungi vazifa bajarildi — zo'r!</T> : null}
         <Button title={next ? 'Boshlash' : tasks.some((t) => t.id === 'learn' && t.group) ? `Yana ${unit}lar o'rganish` : 'Aralash mashq'}
           iconRight="arrow-right" variant={allDone ? 'outline' : 'lime'} onPress={() => (next ? onRun(next) : onExtra())} />
       </View>

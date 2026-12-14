@@ -11,7 +11,7 @@ import { capReviews, EVENING_FROM_HOUR, EXTRA_NEW, learnedOn, todayPlan } from '
 import { useStore } from '@/lib/store';
 import { activeDraft, draftMinutes, type SessionDraft } from '@/lib/draft';
 import { isDue } from '@/lib/srs';
-import { ADJS, VERBS, verbByBase } from '@/lib/verbs';
+import { ADJS, PVS, VERBS, verbByBase } from '@/lib/verbs';
 import { colors } from '@/lib/theme';
 
 const HERO_BG = require('../../../assets/home/hero-bg.webp');
@@ -57,6 +57,7 @@ export default function Home() {
   const reviewTotal = reviewsLeft + itemsDue;
   const verbsStarted = VERBS.filter((v) => state.verbs[v.key]).length;
   const adjStarted = ADJS.filter((v) => state.verbs[v.key]).length;
+  const pvStarted = PVS.filter((v) => state.verbs[v.key]).length;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
@@ -147,12 +148,14 @@ export default function Home() {
           {/* Takrorlash va Xatolarim — faqat ishi bor bo'lsa ko'rinadi */}
           {reviewTotal ? (
             <Tile icon="rotate-ccw" tone="blue" title="Takrorlash" badge={String(reviewTotal)} badgeColor={colors.blue}
-              sub={[reviewsLeft ? `${reviewsLeft} so'z` : '', itemsDue ? `${itemsDue} fe'l/sifat` : ''].filter(Boolean).join(' · ')}
+              sub={[reviewsLeft ? `${reviewsLeft} so'z` : '', itemsDue ? `${itemsDue} fe'l/ibora` : ''].filter(Boolean).join(' · ')}
               onPress={() => router.push({ pathname: '/session', params: { only: 'review' } })} />
           ) : null}
           <Tile icon="book-open" title="Noto'g'ri fe'llar" sub={verbsStarted ? `${verbsStarted} / ${VERBS.length}` : `${VERBS.length} ta fe'l`} onPress={() => router.push('/verbs')} />
           <Tile icon="bar-chart-2" title="Sifat darajalari" sub={adjStarted ? `${adjStarted} / ${ADJS.length}` : 'good · better · best'} badge={adjStarted ? undefined : 'Yangi'}
             onPress={() => router.push({ pathname: '/verbs', params: { t: 'adj' } })} />
+          <Tile icon="layers" title="Phrasal verbs" sub={pvStarted ? `${pvStarted} / ${PVS.length}` : 'get up · give up'} badge={pvStarted ? undefined : 'Yangi'}
+            onPress={() => router.push({ pathname: '/verbs', params: { t: 'pv' } })} />
           {mistakeCount ? <Tile icon="alert-circle" tone="peach" title="Xatolarim" sub={`${mistakeCount} ta so'z`} onPress={() => router.push('/mistakes')} /> : null}
           <Tile mdi="gamepad-variant-outline" title="O'yinlar" sub="So'zlar bilan o'ynang" onPress={() => router.push('/games')} />
           <Tile icon="plus" title="So'z qo'shish" sub="matn yoki rasmdan" onPress={() => router.push('/add')} />

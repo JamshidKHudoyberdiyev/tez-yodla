@@ -20,7 +20,7 @@ import { clozeOf, clozeParts, exampleHasWord } from '@/lib/text';
 import { speak, speakSequence, stopSpeech } from '@/lib/speech';
 import { Grade, gradeCard, gradeTyped, isDue, reviewModeFor, ReviewMode, type Card as CardT } from '@/lib/srs';
 import { pairOf, verbByBase } from '@/lib/verbs';
-import { FillStep as VerbFill, PairStep as VerbPair, WriteStep as VerbWrite } from '@/components/VerbSteps';
+import { FillStep as VerbFill, PairStep as VerbPair, ParticleStep as VerbParticle, RecallStep as VerbRecall, WriteStep as VerbWrite } from '@/components/VerbSteps';
 import { retentionFactor } from '@/lib/retention';
 import { useStore } from '@/lib/store';
 import { activeDraft, type SessionDraft } from '@/lib/draft';
@@ -703,6 +703,12 @@ function SessionBody({ askExit }: { askExit: (k: ExitKind, where?: string) => vo
         advance();
       };
       const k = card.wordId + reviewIdx;
+      if (verb.topic === 'pv') {
+        // Ibora: yangi — tanlash, keyin gaplar, mustahkamrog'i — tarjimadan yozish
+        if (card.stage >= 2) return <VerbRecall key={k} verb={verb} header={vHeader} prefix="IBORA · " onDone={done} />;
+        if (card.stage === 1) return <VerbFill key={k} verb={verb} header={vHeader} prefix="IBORA · " onDone={done} />;
+        return <VerbParticle key={k} verb={verb} header={vHeader} prefix="IBORA · " onDone={done} />;
+      }
       if (card.stage >= 2) return <VerbWrite key={k} verb={verb} header={vHeader} prefix={verb.topic === 'adj' ? "SIFAT · " : "FE'L · "} onDone={done} />;
       if (card.stage === 1 && pairOf(verb)) return <VerbPair key={k} verb={verb} header={vHeader} prefix={verb.topic === 'adj' ? "SIFAT · " : "FE'L · "} onDone={done} />;
       return <VerbFill key={k} verb={verb} header={vHeader} prefix={verb.topic === 'adj' ? "SIFAT · " : "FE'L · "} onDone={done} />;

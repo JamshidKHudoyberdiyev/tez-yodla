@@ -8,7 +8,7 @@ import { shuffle } from '@/lib/drill';
 import { speakTts, speakTtsSequence, stopSpeech } from '@/lib/speech';
 import { useStore } from '@/lib/store';
 import { colors, font } from '@/lib/theme';
-import { chipsOf, first, formOk, formsOf, pairOf, sentenceCase, sentencesOf, topicOf, typedOk, whyOf, type Verb } from '@/lib/verbs';
+import { chipsOf, first, formOk, formsOf, pairOf, particleTask, phraseOk, sentenceCase, sentencesOf, topicOf, typedOk, whyOf, type Verb } from '@/lib/verbs';
 
 /** Noto'g'ri fe'llar mashqlari: o'rganishda (verb-session) va umumiy takrorlashda (session) ishlatiladi. */
 
@@ -74,7 +74,9 @@ export function LearnStep({ verb, header, onKnown, onNext }: { verb: Verb; heade
   // «Bilaman» bir bosishda o'tkazib yubormaydi: avval ikkala shaklni yozib ko'radi
   const [checking, setChecking] = useState(false);
   useEffect(() => { if (state.prefs.autoSpeakNew) speakTtsSequence(formsOf(verb)); }, [verb.base]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (checking) return <KnowCheck verb={verb} header={header} onKnown={onKnown} onLearn={onNext} />;
+  if (checking) return verb.topic === 'pv'
+    ? <RecallStep verb={verb} header={header} know onDone={(ok) => (ok ? onKnown() : onNext())} />
+    : <KnowCheck verb={verb} header={header} onKnown={onKnown} onLearn={onNext} />;
   return (
     <Screen footer={
       <View style={{ gap: 4 }}>
@@ -358,6 +360,101 @@ export function WriteStep({ verb, header, onDone, prefix = '' }: { verb: Verb; h
           {box(past, setPast, topicOf(verb).labels[1], r?.past, false)}
           {box(part, setPart, topicOf(verb).labels[2], r?.part, true)}
         </View>
+      </View>
+    </Screen>
+  );
+}
+
+// ——— Phrasal verbs: kichik so'zni tanlash ———
+export function ParticleStep({ verb, header, onDone, prefix = '', form = 1 }: { verb: Verb; header: ReactNode; onDone: (ok: boolean) => void; prefix?: string; form?: 0 | 1 | 2 }) {
+  useStopOnLeave();
+  const task = useMemo(() => particleTask(verb, form), [verb, form]);
+  const opts = useMemo(() => (task ? shuffle(task.options) : []), [task]);
+  const [picked, setPicked] = useState<string | null>(null);
+  if (!task) return null;
+  const s = task.sentence;
+  const result = picked === null ? null : picked === task.answer;
+  const pick = (o: string) => {
+    if (picked) return;
+    setPicked(o);
+    buzz(o === task.answer ? 'success' : 'light');
+    speakTts(s.text);
+  };
+  const footer = result === null ? null : (
+    <>
+      {result ? <Confetti trigger spread={40} /> : null}
+      <Verdict ok={result} sub={<T size={14} color={colors.inkSoft}><T w="bold" size={14} color={colors.ink}>{verb.base}</T> — {verb.uz}</T>} />
+      {!result ? <WhyCard verb={verb} /> : null}
+      <Button title="Davom etish" iconRight="arrow-right" onPress={() => onDone(!!result)} />
+    </>
+  );
+  // Bo'sh joy: tanlanmaguncha chiziqli katak, keyin — tanlangan so'z (to'g'ri — yashil, xato — qizil)
+  const blank = (
+    <T w="extrabold" size={23} color={result === null ? colors.faint : result ? colors.forestText : colors.wrongInk}
+      style={result === null ? undefined : { textDecorationLine: result ? 'none' : 'line-through' }}>{picked ?? '_____'}</T>
+  );
+  return (
+    <Screen footer={footer} {...sheet(result)}>
+      {header}
+      <Label>{`${prefix}${topicOf(verb).pairPrompt}`}</Label>
+      <View style={{ backgroundColor: colors.surface, borderRadius: 26, padding: 20, gap: 12 }}>
+        <T size={23} style={{ lineHeight: 34 }}>{s.before}{task.verbPart} {blank}{s.after}</T>
+        {result === false ? <T size={14} color={colors.forestText}>To'g'risi: <T w="extrabold" size={15} color={colors.forestText}>{task.answer}</T></T> : null}
+        <T size={14} color={colors.muted}>{s.uz}</T>
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+        {opts.map((o) => {
+          const isAns = o === task.answer;
+          const show = picked !== null && (isAns || o === picked);
+          return (
+            <Pressable key={o} disabled={picked !== null} accessibilityRole="button" accessibilityLabel={o} onPress={() => pick(o)}
+              style={({ pressed }) => ({ flexBasis: '47%', flexGrow: 1, height: 68, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5,
+                borderBottomWidth: show ? 1.5 : 4,
+                borderColor: show ? (isAns ? colors.lime : colors.wrong) : colors.line, backgroundColor: show ? (isAns ? colors.limeSoft : colors.wrongSoft) : colors.surface, opacity: pressed ? 0.85 : 1 })}>
+              <T w="extrabold" size={22} color={show ? (isAns ? colors.forestText : colors.wrongInk) : colors.ink}>{o}</T>
+            </Pressable>
+          );
+        })}
+      </View>
+      {result === null ? <T size={13} color={colors.muted} style={{ textAlign: 'center' }}>Fe'l bir xil, faqat kichik so'z o'zgaradi — ma'no butunlay boshqacha bo'ladi.</T> : null}
+    </Screen>
+  );
+}
+
+// ——— Phrasal verbs: tarjimadan iborani yozish (know — «Bilaman» tekshiruvi) ———
+export function RecallStep({ verb, header, onDone, prefix = '', know = false }: { verb: Verb; header: ReactNode; onDone: (ok: boolean) => void; prefix?: string; know?: boolean }) {
+  useStopOnLeave();
+  const [text, setText] = useState('');
+  const [result, setResult] = useState<boolean | null>(null);
+  const words = verb.base.split(' ').length;
+  const check = () => {
+    if (!text.trim() || result !== null) return;
+    const ok = phraseOk(verb, text);
+    setResult(ok);
+    buzz(ok ? 'success' : 'light');
+    speakTts(verb.base);
+  };
+  const footer = resultFooter(result,
+    result ? <T size={14} color={colors.inkSoft}>{know ? "Bu ibora takrorlashda kam chiqadi · " : ''}<T w="bold" size={14} color={colors.ink}>{verb.base} → {verb.past} → {verb.part}</T></T>
+      : <T size={14} color={colors.inkSoft}>To'g'risi: <T w="bold" size={16} color={colors.forestText}>{verb.base}</T>{know ? ' — birga o\'rganamiz' : ''}</T>,
+    () => onDone(!!result),
+    <View style={{ gap: 10 }}>
+      <Button title="Tekshirish" disabled={!text.trim()} onPress={check} />
+      {know ? <Button title="Yo'q, o'rganaman" variant="ghost" onPress={() => onDone(false)} /> : null}
+    </View>, know ? undefined : verb);
+  return (
+    <Screen avoidKeyboard footer={footer} {...sheet(result)}>
+      {header}
+      <View style={{ backgroundColor: colors.surface, borderRadius: 26, padding: 20, gap: 8 }}>
+        <Label>{know ? "Tekshirib ko'ramiz" : `${prefix}${topicOf(verb).writePrompt}`}</Label>
+        <T w="extrabold" size={30} color={colors.forestText} style={{ textAlign: 'center', marginTop: 6 }} numberOfLines={2} adjustsFontSizeToFit>{verb.uz}</T>
+        <T size={15} color={colors.muted} style={{ textAlign: 'center' }}>{words} ta so'zdan iborat</T>
+        <TextInput value={text} onChangeText={setText} editable={result === null} autoFocus autoCapitalize="none" autoCorrect={false} spellCheck={false}
+          returnKeyType="done" onSubmitEditing={check} placeholder={verb.base.split(' ').map(() => '___').join(' ')} placeholderTextColor={colors.placeholder} accessibilityLabel="Iborani yozing"
+          style={{ marginTop: 10, height: 64, borderRadius: 18, borderWidth: 2, textAlign: 'center', fontFamily: font.bold, fontSize: 24,
+            color: result === null ? colors.ink : result ? colors.forestText : colors.wrongInk,
+            borderColor: result === null ? (text ? colors.forest : colors.line) : result ? colors.lime : colors.wrong,
+            backgroundColor: result === null ? colors.surface : result ? colors.limeSoft : colors.wrongSoft }} />
       </View>
     </Screen>
   );

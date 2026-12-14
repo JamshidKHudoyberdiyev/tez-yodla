@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 import { T, type IconName } from '@/components/ui';
 import { WORDS } from '@/data/words';
 import { speakTts, speakTtsSequence } from '@/lib/speech';
-import { first, formsOf, sentenceCase, sentencesOf, topicOf, uzDegrees, type Letter, type Verb, type VerbGroup, type VerbStats, type VerbStatus } from '@/lib/verbs';
+import { first, formsOf, groupById, literalOf, particleOf, sentenceCase, sentencesOf, topicOf, uzDegrees, type Letter, type Verb, type VerbGroup, type VerbStats, type VerbStatus } from '@/lib/verbs';
 import { colors } from '@/lib/theme';
 
 const IPA = new Map(WORDS.filter((w) => w.ipa).map((w) => [w.word.toLowerCase(), w.ipa as string]));
@@ -58,6 +58,10 @@ export function Speaker({ texts, size = 44, label = 'Eshitish' }: { texts: strin
 /** Kartadagi qo'shimcha izoh (faqat kerak bo'lsa): ikki variantli shakllar */
 function noteOf(verb: Verb): string | null {
   const two = [verb.past, verb.part].find((f) => f.includes('/'))?.split('/');
+  if (verb.topic === 'pv') {
+    const tip = groupById(verb.group)?.rule ?? null;
+    return two ? `${tip ?? ''} III shaklda ikkalasi ham to'g'ri: ${two[0]} (UK), ${two[1]} (US).`.trim() : tip;
+  }
   if (!two) return null;
   if (verb.base === 'be') return 'was — I, he, she, it bilan; were — you, we, they bilan';
   if (verb.base === 'far') return "farther — masofa uchun; further — «yana, qo'shimcha» ma'nosida ham";
@@ -97,17 +101,46 @@ export function VerbHead({ verb, label, children }: { verb: Verb; label?: string
     <View style={{ backgroundColor: colors.surface, borderRadius: 26, padding: 20, gap: 4 }}>
       {label ? <T w="bold" size={13} color={colors.forestText}>{sentenceCase(label)}</T> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <T w="extrabold" size={headSize(verb.base)} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ flex: 1, letterSpacing: -1 }}>{verb.base}</T>
+        {verb.topic === 'pv' ? (
+          <T w="extrabold" size={headSize(verb.base)} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ flex: 1, letterSpacing: -1 }}>
+            {verb.base.split(' ')[0]} <T w="extrabold" size={headSize(verb.base)} color={colors.forestText} style={{ letterSpacing: -1 }}>{particleOf(verb)}</T>
+          </T>
+        ) : (
+          <T w="extrabold" size={headSize(verb.base)} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ flex: 1, letterSpacing: -1 }}>{verb.base}</T>
+        )}
         <Speaker texts={formsOf(verb)} size={48} label="Uchala shaklni eshitish" />
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
-        <T w="bold" size={20} color={colors.forestText}>{verb.uz}</T>
-        {ipa ? <T size={14} color={colors.muted}>{ipa}</T> : null}
-      </View>
+      {verb.topic === 'pv' && literalOf(verb) ? null : (
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+          <T w="bold" size={20} color={colors.forestText}>{verb.uz}</T>
+          {ipa ? <T size={14} color={colors.muted}>{ipa}</T> : null}
+        </View>
+      )}
+      {verb.topic === 'pv' ? <Literal verb={verb} /> : null}
       <View style={{ height: 1, backgroundColor: colors.divider, marginVertical: 14 }} />
       <FormsRows verb={verb} />
       {note ? <T size={12.5} color={colors.muted} style={{ marginTop: 10 }}>{note}</T> : null}
       {children}
+    </View>
+  );
+}
+
+/** Phrasal verb: so'zma-so'z tarjima ishlamaydi — «bermoq + yuqoriga» ✗ → «voz kechmoq» ✓ */
+function Literal({ verb }: { verb: Verb }) {
+  const lit = literalOf(verb);
+  if (!lit) return null;
+  return (
+    <View accessibilityLabel={`So'zma-so'z: ${lit}. Bu noto'g'ri. Aslida: ${verb.uz}`}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 16, backgroundColor: colors.surfaceMuted }}>
+      <View style={{ flex: 1.15, minWidth: 0, gap: 1 }}>
+        <T size={12} color={colors.muted}>so'zma-so'z</T>
+        <T size={14.5} color={colors.muted} numberOfLines={2} style={{ textDecorationLine: 'line-through' }}>{lit}</T>
+      </View>
+      <Feather name="arrow-right" size={16} color={colors.muted} />
+      <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+        <T size={12} color={colors.muted}>aslida</T>
+        <T w="extrabold" size={15.5} color={colors.forestText} numberOfLines={3}>{verb.uz}</T>
+      </View>
     </View>
   );
 }
@@ -174,6 +207,7 @@ export function VerbExamples({ verb }: { verb: Verb }) {
 /** «buy · bought · bought» */
 export function FormsLine({ verb, size = 15.5 }: { verb: Verb; size?: number }) {
   const dot = <T size={size} color={colors.faint}> · </T>;
+  if (verb.topic === 'pv') return <T w="bold" size={size} numberOfLines={1}>{verb.base}</T>;
   return (
     <T w="bold" size={size} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
       {verb.base}{dot}{verb.past}{dot}{verb.part}

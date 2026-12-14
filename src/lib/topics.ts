@@ -21,11 +21,11 @@ export interface TopicInfo {
 const EXAMPLES: Record<TopicId, [string, string]> = {
   verbs: ['buy · bought', 'buy · bought · bought'],
   adj: ['big · bigger', 'big · bigger · biggest'],
+  pv: ['get up · give up', 'get up · give up · turn off'],
 };
 
 export const SOON_TOPICS: { title: string; example: string }[] = [
   { title: 'Predloglar', example: 'at · on · in' },
-  { title: 'Phrasal verbs', example: 'get up · give up' },
   { title: "Noto'g'ri ko'plik", example: 'child · children' },
   { title: 'Artikllar', example: 'a · an · the' },
 ];
@@ -45,4 +45,4 @@ export function topicInfos(cards: Record<string, Card>, today: number): TopicInf
 }
 
 /** Mavzu bo'limiga o'tish manzili */
-export const topicHref = (id: TopicId) => ({ pathname: '/verbs' as const, params: id === 'adj' ? { t: 'adj' } : {} });
+export const topicHref = (id: TopicId) => ({ pathname: '/verbs' as const, params: id === 'verbs' ? {} : { t: id } });

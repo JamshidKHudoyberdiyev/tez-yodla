@@ -27,6 +27,7 @@ export default function Stats() {
   const garden = useMemo(() => gardenStages(state.cards, today), [state.cards, today]);
   const vs = useMemo(() => verbStats(state.verbs, state.verbMistakes, state.verbAnswers ?? [], today), [state.verbs, state.verbMistakes, state.verbAnswers, today]);
   const as = useMemo(() => verbStats(state.verbs, state.verbMistakes, state.verbAnswers ?? [], today, 'adj'), [state.verbs, state.verbMistakes, state.verbAnswers, today]);
+  const ps = useMemo(() => verbStats(state.verbs, state.verbMistakes, state.verbAnswers ?? [], today, 'pv'), [state.verbs, state.verbMistakes, state.verbAnswers, today]);
   const r = useMemo(() => retention(state.reviewLog ?? [], today), [state.reviewLog, today]);
   const enough = r.n >= 10;
   const trend = enough && r.pct !== null && r.prevPct !== null ? r.pct - r.prevPct : null;
@@ -154,9 +155,9 @@ export default function Stats() {
           </View>
         </Pressable>
 
-        {/* Noto'g'ri fe'llar va sifat darajalari */}
-        {(['verbs', 'adj'] as const).map((id) => (
-          <TopicCard key={id} id={id} st={id === 'verbs' ? vs : as} />
+        {/* Noto'g'ri fe'llar, sifat darajalari va phrasal verbs */}
+        {(['verbs', 'adj', 'pv'] as const).map((id) => (
+          <TopicCard key={id} id={id} st={id === 'verbs' ? vs : id === 'adj' ? as : ps} />
         ))}
 
         <Card style={{ gap: 6 }}>
@@ -184,7 +185,7 @@ function TopicCard({ id, st }: { id: TopicId; st: VerbStats }) {
   const total = tp.items.length;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${tp.title}: ${st.started} / ${total}. Bo'limni ochish`}
-      onPress={() => router.push({ pathname: '/verbs', params: id === 'adj' ? { t: 'adj' } : {} })}
+      onPress={() => router.push({ pathname: '/verbs', params: id === 'verbs' ? {} : { t: id } })}
       style={({ pressed }) => ({ backgroundColor: colors.surface, borderRadius: 26, padding: 16, gap: 12, opacity: pressed ? 0.9 : 1 })}>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
         <H2>{tp.title}</H2>

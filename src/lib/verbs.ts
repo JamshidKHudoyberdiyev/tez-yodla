@@ -1,5 +1,6 @@
 import { ADJ_EXAMPLES, ADJECTIVES, type AdjGroupId } from '../data/adjectives';
 import { IRREGULAR } from '../data/irregular';
+import { PHRASAL, PV_EXAMPLES, type PvGroupId } from '../data/phrasal';
 import { VERB_EXAMPLES } from '../data/verbExamples';
 import { isDue, normalize, type Card } from './srs';
 
@@ -8,8 +9,8 @@ import { isDue, normalize, type Card } from './srs';
  * Ikkalasi bir xil tuzilishda: guruhlar, 3 ta gap, mashq, takrorlash. Fe'l kaliti — asos («buy»), sifatniki — «adj:good».
  */
 
-export type TopicId = 'verbs' | 'adj';
-export type GroupId = 'aaa' | 'ought' | 'aba' | 'td' | 'abb' | 'abc' | 'n' | AdjGroupId;
+export type TopicId = 'verbs' | 'adj' | 'pv';
+export type GroupId = 'aaa' | 'ought' | 'aba' | 'td' | 'abb' | 'abc' | 'n' | AdjGroupId | PvGroupId;
 export type Letter = 'A' | 'B' | 'C';
 
 export interface Verb {
@@ -61,6 +62,16 @@ export const ADJ_GROUPS: VerbGroup[] = [
   { id: 'adj-more', topic: 'adj', sample: 'beautiful', badge: 'more', title: 'more / most', rule: "Uzun sifatlarda so'z o'zgarmaydi — oldiga more va most qo'yiladi." },
 ];
 
+/** Phrasal verbs: kichik so'z bo'yicha guruhlar (rule — kichik so'zning umumiy ma'nosi) */
+export const PV_GROUPS: VerbGroup[] = [
+  { id: 'pv-up', topic: 'pv', sample: 'get up', badge: 'up', title: 'up — yuqoriga, oxirigacha', rule: "up ko'pincha «yuqoriga» yoki «oxirigacha, butunlay» ma'nosini beradi." },
+  { id: 'pv-off', topic: 'pv', sample: 'turn off', badge: 'off', title: "off — o'chirish, ketish", rule: "off ko'pincha «o'chirish», «ajralish» yoki «ketish» ma'nosini beradi." },
+  { id: 'pv-on', topic: 'pv', sample: 'turn on', badge: 'on', title: 'on — yoqish, davom etish', rule: "on ko'pincha «yoqish», «kiyish» yoki «davom etish» ma'nosini beradi." },
+  { id: 'pv-out', topic: 'pv', sample: 'find out', badge: 'out', title: 'out — tashqariga, topish', rule: "out ko'pincha «tashqariga», «topib olish» yoki «tugash» ma'nosini beradi." },
+  { id: 'pv-down', topic: 'pv', sample: 'sit down', badge: 'down', title: 'down — pastga, kamaytirish', rule: "down ko'pincha «pastga» yoki «kamaytirish, to'xtatish» ma'nosini beradi." },
+  { id: 'pv-x', topic: 'pv', sample: 'look for', badge: 'for…', title: 'for, after, back…', rule: "Kichik so'z ma'noni butunlay o'zgartiradi: look for — qidirmoq, look after — qaramoq." },
+];
+
 /** «learnt/learned» → «learnt» */
 export const first = (form: string) => form.split('/')[0];
 
@@ -80,11 +91,16 @@ export function groupOf(base: string, past: string, part: string): GroupId {
 
 export const VERBS: Verb[] = IRREGULAR.map(([base, past, part, uz]) => ({ key: base, topic: 'verbs', base, past, part, uz, group: groupOf(base, past, part) }));
 export const ADJS: Verb[] = ADJECTIVES.map(([base, past, part, uz, group]) => ({ key: 'adj:' + base, topic: 'adj', base, past, part, uz, group }));
-const BY_KEY = new Map([...VERBS, ...ADJS].map((v) => [v.key, v]));
-/** Kalit bo'yicha (fe'l: «buy», sifat: «adj:good») */
+export const PVS: Verb[] = PHRASAL.map(([base, past, part, uz, , group]) => ({ key: 'pv:' + base, topic: 'pv', base, past, part, uz, group }));
+const PV_LIT = new Map(PHRASAL.map(([base, , , , lit]) => [base, lit]));
+/** «give up» → «bermoq + yuqoriga» (so'zma-so'z — ataylab noto'g'ri) */
+export const literalOf = (v: Verb) => (v.topic === 'pv' ? PV_LIT.get(v.base) ?? '' : '');
+const ALL = [...VERBS, ...ADJS, ...PVS];
+const BY_KEY = new Map(ALL.map((v) => [v.key, v]));
+/** Kalit bo'yicha (fe'l: «buy», sifat: «adj:good», ibora: «pv:give up») */
 export const verbByBase = (key: string) => BY_KEY.get(key);
-export const groupById = (id: string) => [...GROUPS, ...ADJ_GROUPS].find((g) => g.id === id);
-export const verbsOf = (id: GroupId) => [...VERBS, ...ADJS].filter((v) => v.group === id);
+export const groupById = (id: string) => [...GROUPS, ...ADJ_GROUPS, ...PV_GROUPS].find((g) => g.id === id);
+export const verbsOf = (id: GroupId) => ALL.filter((v) => v.group === id);
 
 export const FORM_LABELS = ['HOZIR', "O'TGAN", 'III SHAKL'] as const;
 
@@ -106,18 +122,25 @@ export interface Topic {
   pairStep: string;
   pairPrompt: string;
   search: string;
+  /** «Fe'llar» / «Sifatlar» / «Iboralar» */
+  plural: string;
 }
 
 export const TOPICS: Record<TopicId, Topic> = {
   verbs: {
     id: 'verbs', title: "Noto'g'ri fe'llar", unit: "fe'l", labels: FORM_LABELS, items: VERBS, groups: GROUPS,
     newLabel: "YANGI FE'L", pastStep: "O'tgan shakl", pastPrompt: "O'TGAN SHAKLINI YOZING", writePrompt: 'SHAKLLARINI YOZING',
-    pairStep: 'Juftlik', pairPrompt: 'CHALKASH JUFTLIK', search: "Fe'l yoki tarjima qidiring",
+    pairStep: 'Juftlik', pairPrompt: 'CHALKASH JUFTLIK', search: "Fe'l yoki tarjima qidiring", plural: "Fe'llar",
   },
   adj: {
     id: 'adj', title: 'Sifat darajalari', unit: 'sifat', labels: ['ODDIY', 'QIYOSIY', 'ORTTIRMA'], items: ADJS, groups: ADJ_GROUPS,
     newLabel: 'YANGI SIFAT', pastStep: 'Qiyosiy', pastPrompt: 'QIYOSIY SHAKLINI YOZING', writePrompt: 'DARAJALARINI YOZING',
-    pairStep: "To'g'ri shakl", pairPrompt: "QAYSI BIRI TO'G'RI?", search: 'Sifat yoki tarjima qidiring',
+    pairStep: "To'g'ri shakl", pairPrompt: "QAYSI BIRI TO'G'RI?", search: 'Sifat yoki tarjima qidiring', plural: 'Sifatlar',
+  },
+  pv: {
+    id: 'pv', title: 'Phrasal verbs', unit: 'ibora', labels: FORM_LABELS, items: PVS, groups: PV_GROUPS,
+    newLabel: 'YANGI IBORA', pastStep: "O'tgan shakl", pastPrompt: "O'TGAN SHAKLINI YOZING", writePrompt: 'IBORANI YOZING',
+    pairStep: 'Tanlash', pairPrompt: 'QAYSI BIRI MOS?', search: 'Ibora yoki tarjima qidiring', plural: 'Iboralar',
   },
 };
 export const topicOf = (v: Verb) => TOPICS[v.topic];
@@ -135,7 +158,7 @@ export interface VerbSentence {
 
 /** 3 ta misol gapi: fe'lda hozirgi / o'tgan / III shakl, sifatda oddiy / qiyosiy / orttirma */
 export function sentencesOf(v: Verb): VerbSentence[] {
-  const ex = v.topic === 'adj' ? ADJ_EXAMPLES[v.base] : VERB_EXAMPLES[v.base];
+  const ex = v.topic === 'adj' ? ADJ_EXAMPLES[v.base] : v.topic === 'pv' ? PV_EXAMPLES[v.base] : VERB_EXAMPLES[v.base];
   if (!ex) return [];
   return ex.map(([en, uz], i) => {
     const m = /^(.*?)\*(.+?)\*(.*)$/.exec(en);
@@ -203,6 +226,7 @@ export interface VerbPair {
 
 /** «Juftlik» mashqi: o'tgan shakl va unga o'xshash shakl (drank/drunk, bought/brought). Yo'q bo'lsa — null. */
 export function pairOf(v: Verb): VerbPair | null {
+  if (v.topic === 'pv') return null;
   const s = sentencesOf(v)[1];
   if (!s) return null;
   if (v.topic === 'adj') {
@@ -228,6 +252,14 @@ export function chipsOf(v: Verb): string[] {
   const chips = s.map((x) => x.word);
   if (v.topic === 'adj') {
     for (const w of adjWrong(v)) if (!chips.includes(w)) chips.push(w);
+    return chips;
+  }
+  if (v.topic === 'pv') {
+    // Xuddi shu fe'l, lekin boshqa kichik so'z bilan: «gave up» o'rniga «gave out»
+    const [verbPart] = splitPhrase(first(v.past), v);
+    const other = particleChoices(v, 1)[0];
+    const wrong = `${verbPart} ${other}`;
+    if (!chips.includes(wrong)) chips.push(wrong);
     return chips;
   }
   const reg = regularOf(v.base);
@@ -378,8 +410,56 @@ export function uzDegrees(v: Verb): [string, string, string] {
 export function whyOf(v: Verb): { badge: string; title: string; rule: string; examples: string[] } {
   const g = groupById(v.group)!;
   const others = verbsOf(v.group).filter((x) => x.key !== v.key);
-  const examples = v.topic === 'adj'
+  const examples = v.topic === 'pv'
+    ? others.slice(0, 2).map((x) => `${x.base} — ${x.uz.split(/[,;]/)[0]}`)
+    : v.topic === 'adj'
     ? others.slice(0, 3).map((x) => `${x.base} → ${first(x.past)}`)
     : others.slice(0, 2).map((x) => `${x.base} · ${first(x.past)} · ${first(x.part)}`);
   return { badge: g.badge ?? (g.formula ?? []).join('‑'), title: g.title, rule: g.rule, examples };
 }
+
+// ——— Phrasal verbs ———
+
+/** Ibora qaysi kichik so'z bilan: «give up» → «up», «run out of» → «out of», «look forward to» → «forward to» */
+export const particleOf = (v: Verb) => v.base.split(' ').slice(1).join(' ');
+
+/** Iborani fe'l va kichik so'zga ajratish (shaklda ham): «gave up» → ["gave", "up"] */
+export function splitPhrase(phrase: string, v: Verb): [string, string] {
+  const n = particleOf(v).split(' ').length;
+  const w = phrase.split(' ');
+  return [w.slice(0, w.length - n).join(' '), w.slice(w.length - n).join(' ')];
+}
+
+const PARTICLES = ['up', 'down', 'on', 'off', 'out', 'in', 'back', 'away', 'over', 'for', 'after'];
+
+/** Chalg'ituvchi kichik so'zlar: o'zinikidan boshqa, iboraning birinchi so'zi bilan to'qnashmaydigan (n tagacha) */
+export function particleChoices(v: Verb, n = 3): string[] {
+  const own = particleOf(v);
+  const head = own.split(' ')[0];
+  // Barqaror tartib: har ibora uchun bir xil chalg'ituvchilar (kalitdan hisoblangan siljish)
+  let h = 0;
+  for (const ch of v.base) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const pool = PARTICLES.filter((p) => p !== head);
+  const out: string[] = [];
+  for (let i = 0; out.length < n && i < pool.length; i++) out.push(pool[(h + i * 3) % pool.length]);
+  return [...new Set(out)].slice(0, n);
+}
+
+export interface ParticleTask {
+  sentence: VerbSentence;
+  /** Gapdagi fe'l qismi («turned») — u ko'rinib turadi */
+  verbPart: string;
+  answer: string;
+  options: string[];
+}
+
+/** «Qaysi biri mos?» mashqi: gapda fe'l ko'rinadi, kichik so'z bo'sh — 4 ta variantdan tanlanadi */
+export function particleTask(v: Verb, form: 0 | 1 | 2 = 1): ParticleTask | null {
+  const s = sentencesOf(v)[form] ?? sentencesOf(v)[0];
+  if (!s) return null;
+  const [verbPart, answer] = splitPhrase(s.word, v);
+  return { sentence: s, verbPart, answer, options: [answer, ...particleChoices(v, 3)] };
+}
+
+/** Iborani yozib eslash: «give up» (katta-kichik harf, ortiqcha bo'shliq hisobga olinmaydi) */
+export const phraseOk = (v: Verb, typed: string) => !!normalize(typed) && normalize(typed) === normalize(v.base);

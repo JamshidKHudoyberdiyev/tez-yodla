@@ -29,7 +29,7 @@ export default function VerbGroup() {
   return (
     <Screen footer={
       <View style={{ gap: 6 }}>
-        {n ? <T size={12.5} color={colors.muted} style={{ textAlign: 'center' }}>{`Tanishish · ${topic.pastStep} · Gaplar · ${topic.pairStep} · Yozish`}</T> : null}
+        {n ? <T size={12.5} color={colors.muted} style={{ textAlign: 'center' }}>{topic.id === 'pv' ? "Tanishish · Tanlash · Gaplar · Yozish" : `Tanishish · ${topic.pastStep} · Gaplar · ${topic.pairStep} · Yozish`}</T> : null}
         <Button title={n ? `${n} ta ${topic.unit} o'rganish` : 'Takrorlash'} iconRight="arrow-right"
           onPress={() => router.push({ pathname: '/verb-session', params: n ? { mode: 'learn', group: g.id } : { mode: 'practice', list: shuffle(list).slice(0, 10).map((v) => v.key).join(',') } })} />
       </View>
@@ -42,13 +42,15 @@ export default function VerbGroup() {
         </View>
         <T w="semibold" size={17} style={{ lineHeight: 24 }}>{g.rule}</T>
         <View style={{ height: 1, backgroundColor: colors.divider }} />
-        {samples.map((v) => (
+        {topic.id === 'pv' ? samples.map((v) => (
+          <T key={v.key} w="extrabold" size={17}>{v.base}<T size={17} color={colors.faint}>  —  </T><T w="semibold" size={16} color={colors.forestText}>{v.uz.split(/[,;]/)[0]}</T></T>
+        )) : samples.map((v) => (
           <T key={v.key} w="extrabold" size={17}>
             {v.base}<T size={17} color={colors.faint}>  →  </T><T w="extrabold" size={17} color={colors.forestText}>{first(v.past)}</T><T size={17} color={colors.faint}>  →  </T><T w="extrabold" size={17} color={colors.forestText}>{first(v.part)}</T>
           </T>
         ))}
       </View>
-      <SectionLabel>{`${topic.id === 'adj' ? 'Sifatlar' : "Fe'llar"} · ${list.length}`}</SectionLabel>
+      <SectionLabel>{`${topic.plural} · ${list.length}`}</SectionLabel>
       <Group>
         {list.map((v, i) => (
           <VerbRow key={v.key} verb={v} status={verbStatus(state.verbs[v.key])} first={i === 0}
