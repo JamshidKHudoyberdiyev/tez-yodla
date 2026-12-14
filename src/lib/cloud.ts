@@ -5,6 +5,7 @@
  */
 import type { Card } from './srs';
 import type { AppState } from './store';
+import { mergeRateAsk } from './rate';
 
 /** Bulutga yuboriladigan nusxa: analitika voqealari yuborilmaydi (ular faqat telefonda kerak). */
 export function snapshotOf(s: AppState): Omit<AppState, 'events'> & { events: [] } {
@@ -74,6 +75,7 @@ export function mergeStates(cloud: AppState, local: AppState): AppState {
     verbMistakes: { ...(local.verbMistakes ?? {}), ...(cloud.verbMistakes ?? {}) },
     verbAnswers: (cloud.verbAnswers?.length ?? 0) >= (local.verbAnswers?.length ?? 0) ? (cloud.verbAnswers ?? []) : (local.verbAnswers ?? []),
     reviewLog: [...cloud.reviewLog, ...local.reviewLog].sort((a, b) => a.d - b.d).slice(-4000),
+    rateAsk: mergeRateAsk(cloud.rateAsk, local.rateAsk),
     events: local.events,
   };
 }

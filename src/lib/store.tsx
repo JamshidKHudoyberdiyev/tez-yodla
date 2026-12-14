@@ -13,6 +13,7 @@ import { migrateReminder, type ReminderPrefs } from './reminders';
 import { noteCorrect, noteMistake, type MistakeLog } from './mistakes';
 import type { SessionDraft } from './draft';
 import { EVENING_BUCKET, pushReview, retentionFactor, type ReviewEntry } from './retention';
+import type { RateAsk } from './rate';
 
 const KEY = 'yodla:v1';
 
@@ -52,6 +53,8 @@ export interface AppState {
   verbMistakes: Record<string, number>;
   /** Fe'l javoblari (oxirgi 60 ta): [kun, fe'l, to'g'rimi] — aniqlik uchun */
   verbAnswers: [number, string, boolean][];
+  /** Play Market'da baho so'rash (lib/rate.ts) */
+  rateAsk?: RateAsk;
   prefs: Prefs;
 }
 
@@ -220,6 +223,8 @@ interface Store {
   markKnown: (lemmas: string[]) => void;
   /** «Bilaman» bekor qilindi / o'rganishga qaytarildi */
   unmarkKnown: (lemma: string) => void;
+  /** Baho so'raldi (done — «Baho berish» bosildi) */
+  noteRateAsk: (done: boolean) => void;
   /** Fe'llar guruhi o'rganildi: o'rganilganlar takrorlashga tushadi, «Bilaman» — bilingan deb belgilanadi */
   learnVerbs: (learned: string[], known: string[], wrong?: string[]) => void;
   /** Fe'l takrorlandi: xato bo'lsa ertaga yana chiqadi */
@@ -412,6 +417,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setState((s) => ({ ...s, knownLemmas: Array.from(new Set([...s.knownLemmas, ...lemmas.map((l) => l.toLowerCase())])) })),
     unmarkKnown: (lemma) =>
       setState((s) => ({ ...s, knownLemmas: s.knownLemmas.filter((l) => l !== lemma.toLowerCase()) })),
+    noteRateAsk: (done) =>
+      setState((s) => {
+        const prev = s.rateAsk;
+        const asked = prev && prev.day === dayNumber() ? prev : { day: dayNumber(), n: (prev?.n ?? 0) + 1 };
+        return withEvent({ ...s, rateAsk: { ...asked, done: done || prev?.done || undefined } }, done ? 'rate_opened' : 'rate_asked');
+      }),
     learnVerbs: (learned, known, wrong = []) =>
       setState((s) => {
         const verbs = { ...s.verbs };

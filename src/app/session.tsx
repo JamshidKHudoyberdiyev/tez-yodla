@@ -6,6 +6,8 @@ import { BackHandler, Modal, Platform, Pressable, TextInput, View, useWindowDime
 import { Association, DiffLetters, Example, PluralTag, SoundButton, transSize, WordHead, wordSize, WordPhoto } from '@/components/WordParts';
 import { Button, Card, Group, IconTile, Progress, RoundIconButton, Screen, T, useSheetBottom } from '@/components/ui';
 import { StreakResult } from '@/components/StreakResult';
+import { RateAsk } from '@/components/RateAsk';
+import { shouldAskRate } from '@/lib/rate';
 import { Plant } from '@/components/Art';
 import { notificationsSupported, requestPermission } from '@/lib/notify';
 import { Breathe, buzz, Confetti, Flip, Grow, Pop, Shake, SlideUp } from '@/components/Motion';
@@ -92,6 +94,7 @@ function SessionBody({ askExit }: { askExit: (k: ExitKind, where?: string) => vo
   const { state, words, today, wordById } = store;
   /** Mashg'ulot boshidagi streak — oxirida «+1 kun», marra va muzlatishni aniqlash uchun */
   const streakBefore = useRef(store.streak);
+  const askRate = useRef<boolean | null>(null);
 
   /** «Yana 5 ta so'z» — kunlik reja bajarilgandan keyingi qo'shimcha guruh */
   /** `deck` — to'plam sahifasidan: faqat shu to'plamdan 5 ta yangi so'z (takrorlashlarsiz) */
@@ -819,6 +822,7 @@ function SessionBody({ askExit }: { askExit: (k: ExitKind, where?: string) => vo
 
   // done
   const before = streakBefore.current;
+  if (askRate.current === null) askRate.current = shouldAskRate(state.rateAsk, store.streak.totalDays, today);
   const after = store.streak;
   const counted = !before.todayDone && after.todayDone;
   const milestone = counted && MILESTONES.includes(after.current) ? after.current : null;
@@ -841,7 +845,8 @@ function SessionBody({ askExit }: { askExit: (k: ExitKind, where?: string) => vo
           <T size={14} color={colors.onForestSoft} style={{ textAlign: 'center' }}>Uxlashdan oldin bugungi so'zlarni bir ko'rib chiqsangiz, ular yanada mustahkam o'rnashadi.</T>
         </View>
       ) : null}
-      {notificationsSupported && !state.prefs.reminderAsked && !state.prefs.reminder.enabled ? <ReminderAsk /> : null}
+      {notificationsSupported && !state.prefs.reminderAsked && !state.prefs.reminder.enabled ? <ReminderAsk />
+        : counted && Platform.OS !== 'ios' && askRate.current ? <RateAsk /> : null}
       <GardenGrowth grown={grown.current} planted={t.learned} />
       <View style={{ flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 20, paddingVertical: 12 }}>
         {[
