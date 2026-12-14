@@ -14,7 +14,7 @@ export const PHRASAL: [string, string, string, string, string, PvGroupId][] = [
   ['pick up', 'picked up', 'picked up', "ko'tarmoq, olib kelmoq", 'termoq + yuqoriga', 'pv-up'],
   ['look up', 'looked up', 'looked up', "(lug'atdan) qidirib topmoq", 'qaramoq + yuqoriga', 'pv-up'],
   ['turn up', 'turned up', 'turned up', '(ovozni) balandlatmoq', 'burmoq + yuqoriga', 'pv-up'],
-  ['set up', 'set up', 'set up', "o'rnatmoq, tashkil qilmoq", "qo'ymoq + yuqoriga", 'pv-up'],
+  ['set up', 'set up', 'set up', "o'rnatmoq, sozlamoq, tashkil qilmoq", "qo'ymoq + yuqoriga", 'pv-up'],
   ['make up', 'made up', 'made up', "o'ylab topmoq, to'qimoq", 'qilmoq + yuqoriga', 'pv-up'],
   ['take up', 'took up', 'taken up', '(yangi mashg\'ulotni) boshlamoq', 'olmoq + yuqoriga', 'pv-up'],
   ['clean up', 'cleaned up', 'cleaned up', "yig'ishtirmoq", 'tozalamoq + yuqoriga', 'pv-up'],
@@ -26,7 +26,7 @@ export const PHRASAL: [string, string, string, string, string, PvGroupId][] = [
   ['put off', 'put off', 'put off', 'keyinga qoldirmoq', "qo'ymoq + ajratib", 'pv-off'],
   ['call off', 'called off', 'called off', 'bekor qilmoq', 'chaqirmoq + ajratib', 'pv-off'],
   ['set off', 'set off', 'set off', "yo'lga chiqmoq", "qo'ymoq + ajratib", 'pv-off'],
-  ['switch off', 'switched off', 'switched off', "o'chirmoq (tugma bilan)", 'almashtirmoq + ajratib', 'pv-off'],
+  ['switch off', 'switched off', 'switched off', "o'chirmoq (tugma bilan)", "o'tkazmoq (tugmani) + ajratib", 'pv-off'],
   ['show off', 'showed off', 'shown off/showed off', "maqtanmoq, ko'z-ko'z qilmoq", "ko'rsatmoq + ajratib", 'pv-off'],
   // on — yoqish, kiyish, davom etish
   ['turn on', 'turned on', 'turned on', 'yoqmoq', 'burmoq + ustiga', 'pv-on'],
@@ -34,13 +34,13 @@ export const PHRASAL: [string, string, string, string, string, PvGroupId][] = [
   ['go on', 'went on', 'gone on', 'davom etmoq', 'bormoq + ustida', 'pv-on'],
   ['get on', 'got on', 'got on/gotten on', '(transportga) chiqmoq', 'olmoq + ustiga', 'pv-on'],
   ['carry on', 'carried on', 'carried on', 'davom ettirmoq', "ko'tarmoq + ustida", 'pv-on'],
-  ['try on', 'tried on', 'tried on', "kiyib ko'rmoq", 'urinmoq + ustiga', 'pv-on'],
+  ['try on', 'tried on', 'tried on', "kiyib ko'rmoq", "sinab ko'rmoq + ustiga", 'pv-on'],
   ['hold on', 'held on', 'held on', 'kutib turmoq; mahkam ushlamoq', 'ushlamoq + ustida', 'pv-on'],
-  ['switch on', 'switched on', 'switched on', 'yoqmoq (tugma bilan)', 'almashtirmoq + ustiga', 'pv-on'],
+  ['switch on', 'switched on', 'switched on', 'yoqmoq (tugma bilan)', "o'tkazmoq (tugmani) + ustiga", 'pv-on'],
   // out — tashqariga, topib olish, oxirigacha
   ['find out', 'found out', 'found out', 'bilib olmoq', 'topmoq + tashqariga', 'pv-out'],
   ['go out', 'went out', 'gone out', "ko'chaga chiqmoq", 'bormoq + tashqariga', 'pv-out'],
-  ['run out of', 'ran out of', 'run out of', 'tugab qolmoq', 'yugurmoq + tashqariga', 'pv-out'],
+  ['run out of', 'ran out of', 'run out of', 'tugab qolmoq', 'yugurmoq + tashqariga + -dan', 'pv-out'],
   ['work out', 'worked out', 'worked out', "sport bilan shug'ullanmoq", 'ishlamoq + tashqariga', 'pv-out'],
   ['figure out', 'figured out', 'figured out', 'tushunib yetmoq, yechimini topmoq', 'hisoblamoq + tashqariga', 'pv-out'],
   ['eat out', 'ate out', 'eaten out', 'tashqarida ovqatlanmoq', 'yemoq + tashqarida', 'pv-out'],
@@ -57,15 +57,15 @@ export const PHRASAL: [string, string, string, string, string, PvGroupId][] = [
   ['break down', 'broke down', 'broken down', 'buzilib qolmoq', 'sindirmoq + pastga', 'pv-down'],
   // boshqa kichik so'zlar
   ['look for', 'looked for', 'looked for', 'qidirmoq', 'qaramoq + uchun', 'pv-x'],
-  ['look after', 'looked after', 'looked after', "qaramoq, g'amxo'rlik qilmoq", 'qaramoq + keyin', 'pv-x'],
-  ['wait for', 'waited for', 'waited for', 'kutmoq', 'kutmoq + uchun', 'pv-x'],
+  ['look after', 'looked after', 'looked after', "qaramoq, g'amxo'rlik qilmoq", 'qaramoq + ortidan', 'pv-x'],
+  ['run away', 'ran away', 'run away', 'qochib ketmoq', 'yugurmoq + uzoqqa', 'pv-x'],
   ['come back', 'came back', 'come back', 'qaytib kelmoq', 'kelmoq + orqaga', 'pv-x'],
   ['call back', 'called back', 'called back', "qayta qo'ng'iroq qilmoq", 'chaqirmoq + orqaga', 'pv-x'],
   ['give back', 'gave back', 'given back', 'qaytarib bermoq', 'bermoq + orqaga', 'pv-x'],
   ['come in', 'came in', 'come in', 'ichkariga kirmoq', 'kelmoq + ichkariga', 'pv-x'],
   ['get over', 'got over', 'got over/gotten over', "tuzalmoq, o'ziga kelmoq", 'olmoq + ustidan', 'pv-x'],
   ['throw away', 'threw away', 'thrown away', 'tashlab yubormoq', 'otmoq + uzoqqa', 'pv-x'],
-  ['look forward to', 'looked forward to', 'looked forward to', 'intiqlik bilan kutmoq', 'qaramoq + oldinga', 'pv-x'],
+  ['look forward to', 'looked forward to', 'looked forward to', 'intiqlik bilan kutmoq', 'qaramoq + oldinga + -ga', 'pv-x'],
 ];
 
 /**
@@ -79,7 +79,7 @@ export const PV_EXAMPLES: Record<string, [string, string][]> = {
     ['The children have just *got up*.', 'Bolalar hozirgina turishdi.'],
   ],
   'wake up': [
-    ['I usually *wake up* before my alarm.', "Men odatda budilnikdan oldin uyg'onaman."],
+    ['I usually *wake up* before my alarm.', "Men odatda soat jiringlamasdan oldin uyg'onaman."],
     ['He *woke up* in the middle of the night.', "U yarim tunda uyg'onib ketdi."],
     ['The baby has just *woken up*.', "Chaqaloq hozirgina uyg'ondi."],
   ],
@@ -101,12 +101,12 @@ export const PV_EXAMPLES: Record<string, [string, string][]> = {
   'look up': [
     ['*Look up* new words in a dictionary.', "Yangi so'zlarni lug'atdan qidiring."],
     ['I *looked up* his number online.', 'Men uning raqamini internetdan qidirib topdim.'],
-    ['Have you *looked up* the train times?', 'Poyezd vaqtlarini qarab chiqdingizmi?'],
+    ['Have you *looked up* the train times?', "Poyezd jadvalini qidirib ko'rdingizmi?"],
   ],
   'turn up': [
     ['Please *turn up* the music.', 'Iltimos, musiqani balandroq qiling.'],
     ['He *turned up* the volume.', 'U ovozni balandlatdi.'],
-    ['Who has *turned up* the heating?', 'Isitishni kim kuchaytirdi?'],
+    ['Who has *turned up* the heating?', 'Isitkichni kim kuchaytirdi?'],
   ],
   'set up': [
     ['We want to *set up* a small business.', 'Biz kichik biznes ochmoqchimiz.'],
@@ -136,7 +136,7 @@ export const PV_EXAMPLES: Record<string, [string, string][]> = {
   'turn off': [
     ['Please *turn off* the lights.', "Iltimos, chiroqlarni o'chiring."],
     ['I *turned off* my phone.', "Men telefonimni o'chirdim."],
-    ['Have you *turned off* the oven?', "Duxovkani o'chirdingizmi?"],
+    ['Have you *turned off* the oven?', "Pechni o'chirdingizmi?"],
   ],
   'take off': [
     ['*Take off* your shoes, please.', 'Iltimos, poyabzalingizni yeching.'],
@@ -151,7 +151,7 @@ export const PV_EXAMPLES: Record<string, [string, string][]> = {
   'put off': [
     ["Don't *put off* your homework.", 'Uy vazifangizni keyinga qoldirmang.'],
     ['They *put off* the meeting until Friday.', "Ular yig'ilishni jumagacha qoldirishdi."],
-    ['I have *put off* this call for a week.', "Men bu qo'ng'iroqni bir haftadan beri ortga suryapman."],
+    ['They have *put off* the trip until next month.', 'Ular safarni kelasi oygacha qoldirishdi.'],
   ],
   'call off': [
     ['We may *call off* the trip.', 'Biz sayohatni bekor qilishimiz mumkin.'],
@@ -166,7 +166,7 @@ export const PV_EXAMPLES: Record<string, [string, string][]> = {
   'switch off': [
     ['*Switch off* the TV before bed.', "Uxlashdan oldin televizorni o'chiring."],
     ['He *switched off* the engine.', "U dvigatelni o'chirdi."],
-    ['I have *switched off* the notifications.', "Men bildirishnomalarni o'chirib qo'ydim."],
+    ['I have *switched off* the lamp.', "Men chiroqni o'chirib qo'ydim."],
   ],
   'show off': [
     ["Don't *show off*!", 'Maqtanmang!'],
@@ -195,23 +195,23 @@ export const PV_EXAMPLES: Record<string, [string, string][]> = {
   ],
   'carry on': [
     ['*Carry on* reading, please.', "Iltimos, o'qishda davom eting."],
-    ['They *carried on* working late.', 'Ular kechgacha ishlashda davom etishdi.'],
+    ['They *carried on* working until midnight.', 'Ular yarim tungacha ishlashda davom etishdi.'],
     ['We have *carried on* the family tradition.', "Biz oilaviy an'anani davom ettirdik."],
   ],
   'try on': [
-    ['Can I *try on* these jeans?', "Bu jinsini kiyib ko'rsam bo'ladimi?"],
+    ['Can I *try on* these jeans?', "Bu jinsi shimni kiyib ko'rsam bo'ladimi?"],
     ['She *tried on* five dresses.', "U beshta ko'ylakni kiyib ko'rdi."],
     ['Have you *tried on* the shoes?', "Poyabzalni kiyib ko'rdingizmi?"],
   ],
   'hold on': [
     ["*Hold on*, I'll be right back.", 'Kutib turing, hozir qaytaman.'],
     ['She *held on* to the rope.', 'U arqonni mahkam ushlab turdi.'],
-    ['I have *held on* for ten minutes!', "Men o'n daqiqadan beri kutib turibman!"],
+    ['I have *held on* to the rope the whole time.', 'Men butun vaqt arqonni mahkam ushlab turdim.'],
   ],
   'switch on': [
     ['*Switch on* the computer.', 'Kompyuterni yoqing.'],
     ['He *switched on* the kettle.', 'U choynakni yoqdi.'],
-    ['Have you *switched on* the heating?', 'Isitishni yoqdingizmi?'],
+    ['Have you *switched on* the heating?', 'Isitkichni yoqdingizmi?'],
   ],
   'find out': [
     ['I want to *find out* the truth.', 'Men haqiqatni bilib olmoqchiman.'],
@@ -239,9 +239,9 @@ export const PV_EXAMPLES: Record<string, [string, string][]> = {
     ['Have you *figured out* how it works?', 'Qanday ishlashini tushundingizmi?'],
   ],
   'eat out': [
-    ['We *eat out* on Fridays.', 'Biz jumada tashqarida ovqatlanamiz.'],
+    ['We *eat out* on Fridays.', 'Biz juma kunlari tashqarida ovqatlanamiz.'],
     ['They *ate out* last night.', 'Ular kecha kechqurun restoranda ovqatlanishdi.'],
-    ["We haven't *eaten out* for months.", 'Biz oylardan beri tashqarida ovqatlanmadik.'],
+    ["We haven't *eaten out* for months.", 'Bir necha oydan beri tashqarida ovqatlanmadik.'],
   ],
   'check out': [
     ['*Check out* this video!', "Bu videoni ko'ring!"],
@@ -271,7 +271,7 @@ export const PV_EXAMPLES: Record<string, [string, string][]> = {
   'slow down': [
     ["*Slow down*, you're driving too fast!", 'Sekinroq, juda tez haydayapsiz!'],
     ['The car *slowed down* at the corner.', 'Mashina burilishda sekinlashdi.'],
-    ['The rain has *slowed down*.', 'Yomg\'ir pasaydi.'],
+    ['Traffic has *slowed down*.', "Yo'lda harakat sekinlashdi."],
   ],
   'turn down': [
     ['Please *turn down* the TV.', 'Iltimos, televizor ovozini pasaytiring.'],
@@ -296,17 +296,17 @@ export const PV_EXAMPLES: Record<string, [string, string][]> = {
   'look for': [
     ['Can you help me *look for* my keys?', 'Kalitlarimni qidirishga yordam berasizmi?'],
     ['She *looked for* her phone everywhere.', 'U telefonini hamma joydan qidirdi.'],
-    ['I have *looked for* this book for months.', 'Bu kitobni oylab qidirdim.'],
+    ['I have *looked for* my keys everywhere.', 'Kalitlarimni hamma joydan qidirdim.'],
   ],
   'look after': [
     ['Who will *look after* the children?', 'Bolalarga kim qaraydi?'],
     ['My grandma *looked after* me when I was small.', 'Kichikligimda buvim menga qarardi.'],
-    ['She has *looked after* her mother for years.', 'U yillar davomida onasiga qarab keladi.'],
+    ['She has *looked after* her mother for years.', 'U yillardan beri onasiga qarab kelmoqda.'],
   ],
-  'wait for': [
-    ['Please *wait for* me.', 'Iltimos, meni kuting.'],
-    ['We *waited for* the bus for an hour.', 'Biz avtobusni bir soat kutdik.'],
-    ['I have *waited for* this day for a long time.', 'Men bu kunni uzoq kutdim.'],
+  'run away': [
+    ["Don't *run away*!", 'Qochib ketmang!'],
+    ['The dog *ran away* from home.', 'It uydan qochib ketdi.'],
+    ['Our cat has *run away* again.', 'Mushugimiz yana qochib ketdi.'],
   ],
   'come back': [
     ['*Come back* soon!', 'Tezroq qaytib keling!'],
@@ -319,7 +319,7 @@ export const PV_EXAMPLES: Record<string, [string, string][]> = {
     ['Has the doctor *called back*?', "Shifokor qayta qo'ng'iroq qildimi?"],
   ],
   'give back': [
-    ['Please *give back* my pen.', 'Iltimos, ruchkamni qaytarib bering.'],
+    ['Please *give back* my pen.', 'Iltimos, qalamimni qaytarib bering.'],
     ['He *gave back* the money.', 'U pulni qaytarib berdi.'],
     ['Have you *given back* the book?', 'Kitobni qaytarib berdingizmi?'],
   ],
@@ -341,6 +341,6 @@ export const PV_EXAMPLES: Record<string, [string, string][]> = {
   'look forward to': [
     ['I *look forward to* your answer.', 'Javobingizni intiqlik bilan kutaman.'],
     ['We *looked forward to* the holidays.', "Biz ta'tilni intiqlik bilan kutdik."],
-    ['I have always *looked forward to* this trip.', 'Men bu sayohatni doim intiqlik bilan kutganman.'],
+    ['I have *looked forward to* this day all year.', 'Men bu kunni butun yil intiqlik bilan kutdim.'],
   ],
 };
