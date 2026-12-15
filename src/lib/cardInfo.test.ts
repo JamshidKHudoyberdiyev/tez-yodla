@@ -13,8 +13,8 @@ describe('cardInfo', () => {
     expect(cardInfoKeys().filter((k) => !keys.has(k))).toEqual([]);
   });
 
-  it("A1 dagi har bir ot, fe'l, sifat va ravishda «Ma'nosi» bor", () => {
-    const missing = WORDS.filter((w) => w.level === 'A1' && !FUNCTION_POS.includes(w.pos ?? '') && !QUESTION_WORDS.includes(w.word) && !meaningOf(senseKey(w))).map((w) => w.word);
+  it("A1, A2 va B1 dagi har bir ot, fe'l, sifat va ravishda «Ma'nosi» bor", () => {
+    const missing = WORDS.filter((w) => ['A1', 'A2', 'B1'].includes(w.level ?? '') && !FUNCTION_POS.includes(w.pos ?? '') && !QUESTION_WORDS.includes(w.word) && !meaningOf(senseKey(w))).map((w) => w.word);
     expect([...new Set(missing)]).toEqual([]);
   });
 
@@ -25,10 +25,22 @@ describe('cardInfo', () => {
         const head = k.split('#')[0].toLowerCase();
         expect([k, m.toLowerCase().includes(head)]).toEqual([k, true]);
         expect([k, /^[A-Z]/.test(m) && m.endsWith('.')]).toEqual([k, true]);
-        expect(m.split(' ').length).toBeLessThanOrEqual(22);
+        expect([k, m.split(' ').length <= 22]).toEqual([k, true]);
       }
       const e = emojiOf(k);
       if (e) expect(e.length).toBeLessThanOrEqual(8);
     }
+  });
+
+  it("bitta emoji faqat bitta so'zga beriladi", () => {
+    const seen = new Map<string, string>();
+    const dups: string[] = [];
+    for (const k of cardInfoKeys()) {
+      const e = emojiOf(k);
+      if (!e) continue;
+      if (seen.has(e)) dups.push(`${e} ${seen.get(e)} / ${k}`);
+      else seen.set(e, k);
+    }
+    expect(dups).toEqual([]);
   });
 });
