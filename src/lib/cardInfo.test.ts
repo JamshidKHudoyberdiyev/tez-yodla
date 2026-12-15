@@ -13,8 +13,8 @@ describe('cardInfo', () => {
     expect(cardInfoKeys().filter((k) => !keys.has(k))).toEqual([]);
   });
 
-  it("A1–B2 dagi har bir ot, fe'l, sifat va ravishda «Ma'nosi» bor", () => {
-    const missing = WORDS.filter((w) => ['A1', 'A2', 'B1', 'B2'].includes(w.level ?? '') && !FUNCTION_POS.includes(w.pos ?? '') && !QUESTION_WORDS.includes(w.word) && !meaningOf(senseKey(w))).map((w) => w.word);
+  it("barcha darajalardagi har bir ot, fe'l, sifat va ravishda «Ma'nosi» bor", () => {
+    const missing = WORDS.filter((w) => !FUNCTION_POS.includes(w.pos ?? '') && !QUESTION_WORDS.includes(w.word) && !meaningOf(senseKey(w))).map((w) => w.word);
     expect([...new Set(missing)]).toEqual([]);
   });
 
