@@ -4,6 +4,7 @@ import { type ReactNode } from 'react';
 import { Image, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ring } from '@/components/Art';
+import { Mascot } from '@/components/Mascot';
 import { StreakCard } from '@/components/Streak';
 import { Avatar } from '@/components/Avatar';
 import { Button, IconTile, T, type IconName } from '@/components/ui';
@@ -15,8 +16,6 @@ import { ADJS, PVS, VERBS, verbByBase } from '@/lib/verbs';
 import { colors } from '@/lib/theme';
 
 const HERO_BG = require('../../../assets/home/hero-bg.webp');
-/** Kitob o'qiyotgan miya (426×440) */
-const BRAIN = require('../../../assets/home/brain-sit.webp');
 const FLAME = require('../../../assets/home/flame.webp');
 const hidden = { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const };
 
@@ -165,12 +164,12 @@ export default function Home() {
   );
 }
 
-/** Yashil karta: ChatGPT chizgan fon (tepalik, butalar) va kitob o'qiyotgan miya. */
+/** Yashil karta: ChatGPT chizgan fon (tepalik, butalar) va qo'l silkitayotgan Irbis. */
 function Hero({ children, mascot = 142 }: { children: ReactNode; mascot?: number }) {
   return (
     <View style={{ backgroundColor: colors.forest, borderRadius: 30, overflow: 'hidden', paddingHorizontal: 18, paddingTop: 22, paddingBottom: 20, gap: 16 }}>
       <Image source={HERO_BG} resizeMode="cover" {...hidden} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} />
-      <Image source={BRAIN} {...hidden} style={{ position: 'absolute', right: 0, bottom: 6, height: mascot, width: (mascot * 426) / 440 }} />
+      <Mascot pose="wave" height={mascot * 1.12} style={{ position: 'absolute', right: 2, bottom: 4 }} />
       {children}
     </View>
   );

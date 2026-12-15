@@ -1,4 +1,5 @@
 import { LightHeader } from '@/components/LightHeader';
+import { Mascot } from '@/components/Mascot';
 import { Feather } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
@@ -108,7 +109,7 @@ export default function VerbSession() {
     return (
       <Screen footer={<Button title="Orqaga" variant="outline" onPress={() => router.back()} />}>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-          <Feather name="check-circle" size={40} color={colors.forestText} />
+          <Mascot pose="sleep" height={110} />
           <T w="extrabold" size={20}>{mode === 'review' ? "Bugun takrorlash yo'q" : mode === 'hard' ? 'Qiyinlar ro\'yxati bo\'sh' : 'Bu guruhda yangi narsa qolmadi'}</T>
         </View>
       </Screen>

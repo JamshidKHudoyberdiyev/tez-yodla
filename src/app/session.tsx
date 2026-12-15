@@ -1,4 +1,5 @@
 import { LightHeader } from '@/components/LightHeader';
+import { Mascot } from '@/components/Mascot';
 import { Feather } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -835,9 +836,7 @@ function SessionBody({ askExit }: { askExit: (k: ExitKind, where?: string) => vo
       {!counted ? (
         <View style={{ backgroundColor: colors.forest, borderRadius: 30, padding: 22, alignItems: 'center', gap: 12 }}>
           <Pop from={0.5}>
-            <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center' }}>
-              <Feather name="check" size={30} color={colors.forestDeep} />
-            </View>
+            <Mascot pose="party" height={120} />
           </Pop>
           <T w="extrabold" size={26} color="#FFFFFF" accessibilityRole="header">Mashg'ulot tugadi</T>
           <T size={14} color={colors.onForestSoft} style={{ textAlign: 'center' }}>Uxlashdan oldin bugungi so'zlarni bir ko'rib chiqsangiz, ular yanada mustahkam o'rnashadi.</T>

@@ -1,6 +1,6 @@
-import { Feather } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { Linking, View } from 'react-native';
+import { Mascot } from '@/components/Mascot';
 import { Button, T } from '@/components/ui';
 import { STORE_URL, STORE_WEB_URL } from '@/lib/rate';
 import { useStore } from '@/lib/store';
@@ -19,9 +19,7 @@ export function RateAsk() {
   return (
     <View style={{ backgroundColor: colors.surface, borderRadius: 24, padding: 16, gap: 12, borderWidth: 2, borderColor: colors.limeSoft }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: colors.limeSoft, alignItems: 'center', justifyContent: 'center' }}>
-          <Feather name="star" size={23} color={colors.forestText} />
-        </View>
+        <Mascot pose="cheer" height={64} />
         <View style={{ flex: 1 }}>
           <T w="extrabold" size={16}>Tez Yodla'ni baholaysizmi?</T>
           <T size={13} color={colors.muted} style={{ lineHeight: 18 }}>Bahoyingiz boshqalarga ilovani topishga yordam beradi. Bu 10 soniya oladi.</T>

@@ -5,6 +5,7 @@ import React, { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Animated, BackHandler, Easing, Image, Pressable, TextInput, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { Logo, Wordmark } from '@/components/Art';
+import { Mascot, mascotRatio } from '@/components/Mascot';
 import { Pop } from '@/components/Motion';
 import { Button, IconTile, Screen, T } from '@/components/ui';
 import { AUTH_REQUIRED, useAuth, type TelegramVerify } from '@/lib/auth';
@@ -278,16 +279,17 @@ const WELCOME_RULES: [React.ComponentProps<typeof Feather>['name'], string, stri
   ['check', '«Bilaman» yoki «Bilmayman»', "Faqat ma'nosini aniq bilsangiz — «Bilaman»"],
   ['eye', "Soxta so'zlar ham bor", 'Taxmin qilsangiz, natija buziladi'],
 ];
-const WELCOME_BRAIN = require('../../assets/login-brain.webp');
 const HEAD = '#1E4A2B';
 
-/** Yangi foydalanuvchi: quyoshli fon, «Yodlash endi oson!» va kitob o'qiyotgan miya */
+/** Yangi foydalanuvchi: quyoshli fon, «Yodlash endi oson!» va qo'l silkitayotgan Irbis */
 function Welcome({ footer }: { footer: ReactNode }) {
   const { width } = useWindowDimensions();
   const [h, setH] = useState(0);
-  // Miya matnga tegmasin: kichik ekranda kichrayadi
-  const bh = Math.max(0, Math.min(width * 0.633, h - 190, ((width - 162) * 774) / 720));
-  const bw = (bh * 720) / 774;
+  // Irbis matnga tegmasin: yo izoh ostida (butun eni), yo izoh yonida — lekin sarlavhadan pastda.
+  // Joy yetmasa kichrayadi, juda kichik ekranda (100 dan past) ko'rsatilmaydi.
+  const below = h - 50 - 290;
+  const beside = Math.min(h - 50 - 190, (width - 200) / mascotRatio('wave'));
+  const bh = Math.max(0, Math.min(width * 0.66, Math.max(below, beside)));
   return (
     <View style={{ flex: 1, backgroundColor: '#72B822' }}>
       <Image source={WELCOME_BG} resizeMode="cover" accessibilityElementsHidden importantForAccessibility="no"
@@ -304,12 +306,7 @@ function Welcome({ footer }: { footer: ReactNode }) {
           </T>
           <T w="semibold" size={16} color="#2E3D33" style={{ marginTop: 12, lineHeight: 24, width: 172 }}>Aqlli takrorlash bilan so'zlarni abadiy eslab qoling.</T>
           {bh > 100 ? (
-            <View style={{ position: 'absolute', right: -28, bottom: 50, width: bw, height: bh }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <Image source={WELCOME_BRAIN} resizeMode="contain" style={{ width: bw, height: bh }} />
-              <Svg width={bh * 0.16} height={bh * 0.16} viewBox="0 0 40 40" style={{ position: 'absolute', left: bw * 0.2, top: bh * 0.057 }}>
-                <Path d="M8 8 L15 15 M4 24 L13 24 M22 2 L23 11" stroke="#FFC83D" strokeWidth={4.5} strokeLinecap="round" />
-              </Svg>
-            </View>
+            <Mascot pose="wave" height={bh} style={{ position: 'absolute', right: -6, bottom: 50 }} />
           ) : null}
         </View>
       </Screen>
@@ -406,7 +403,7 @@ export default function Login() {
         <Screen footer={<Button title="Testni boshlash" iconRight="arrow-right" onPress={() => router.replace({ pathname: '/onboarding/test', params: { go: '1' } })} />}>
           <View style={{ alignItems: 'center', gap: 8, marginTop: 24 }}>
             <Pop from={0.6}>
-              <Image source={WELCOME_BRAIN} resizeMode="contain" style={{ width: 150, height: 150 }} accessibilityIgnoresInvertColors />
+              <Mascot pose="think" height={160} />
             </Pop>
             <T w="extrabold" size={28} style={{ textAlign: 'center', lineHeight: 34, marginTop: 6 }} accessibilityRole="header">
               {greetName(state.name) ? `Xush kelibsiz,\n${greetName(state.name)}!` : 'Xush kelibsiz!'}
