@@ -143,15 +143,14 @@ export function themed(c: string): string {
 export const ThemeContext = createContext<Scheme>('light');
 
 /**
- * Inter Manrope'dan qalinroq ko'rinadi — shuning uchun har bir nom bir pog'ona yengilroq qalinlikka bog'langan
- * (eng qalini 700). Natija: telefonda «hamma joy qalin» bo'lib ketmaydi.
+ * Nunito — yumaloq, iliq shrift (B dizayn). Oddiy matn ham 600 qalinlikda: Nunito 400 telefonda juda ingichka ko'rinadi.
  */
 export const font = {
-  regular: 'Inter_400Regular',
-  medium: 'Inter_400Regular',
-  semibold: 'Inter_500Medium',
-  bold: 'Inter_600SemiBold',
-  extrabold: 'Inter_700Bold',
+  regular: 'Nunito_600SemiBold',
+  medium: 'Nunito_600SemiBold',
+  semibold: 'Nunito_700Bold',
+  bold: 'Nunito_800ExtraBold',
+  extrabold: 'Nunito_900Black',
 };
 
 export const radius = { sm: 12, md: 18, lg: 22, xl: 26, xxl: 30, pill: 999 };

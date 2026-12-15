@@ -15,6 +15,8 @@ import { gardenIndex } from '@/lib/garden';
 import { MILESTONES } from '@/lib/streak';
 import { buildChoices, groupTimeline, intervalLabel, relativeDay, shuffle, uzDate } from '@/lib/drill';
 import { deckById, Word } from '@/data/words';
+import { emojiOf, meaningOf } from '@/data/cardInfo';
+import { senseKey } from '@/lib/decks';
 import { capReviews, EXTRA_NEW, interleave, splitParts, spreadBy, todayPlan } from '@/lib/plan';
 import { clozeOf, clozeParts, exampleHasWord } from '@/lib/text';
 import { speak, speakSequence, stopSpeech } from '@/lib/speech';
@@ -486,16 +488,7 @@ function SessionBody({ askExit }: { askExit: (k: ExitKind, where?: string) => vo
         <Header onClose={close} progress={(idx + 1) / group.length} label={`Tanishish · ${idx + 1}/${group.length}`} seg={seg('Tanishish')} />
         <Pop trigger={w.id} from={0.96}>
           <View style={{ gap: 14 }}>
-            <Card style={{ borderRadius: 30, padding: w.image ? 12 : 22, gap: 12 }}>
-              <WordPhoto word={w} />
-              <View style={{ paddingHorizontal: w.image ? 6 : 0, paddingBottom: w.image ? 6 : 0, gap: 10 }}>
-                <WordHead word={w} big badge={kind === 'relearn' ? 'Qayta yodlash' : undefined} />
-                <T w="bold" size={transSize(w.translation)} color={colors.forestText} style={{ lineHeight: Math.round(transSize(w.translation) * 1.25) }}>{w.translation}</T>
-                <View style={{ marginTop: 6 }}><Example word={w} /></View>
-                <PluralTag word={w} />
-                <Association word={w} />
-              </View>
-            </Card>
+            <LearnCard word={w} badge={kind === 'relearn' ? 'Qayta yodlash' : undefined} />
           </View>
         </Pop>
         <SayAloud key={w.id} word={w.word} />
@@ -1651,5 +1644,41 @@ function MatchPage({ group, audio, header, onMistake, onDone, pageLabel }: { gro
         </View>
       ) : null}
     </Screen>
+  );
+}
+
+/**
+ * Tanishish kartasi (B dizayn): tepada rasm (Unsplash surati yoki emoji), so'z, tarjima yashil tabletkada,
+ * «Ma'nosi» — sodda inglizcha izoh, misol, ko'plik va assotsiatsiya. Rasm yoki izoh bo'lmasa — o'sha qism chiqmaydi.
+ */
+function LearnCard({ word: w, badge }: { word: Word; badge?: string }) {
+  const key = senseKey(w);
+  const emoji = w.image ? null : emojiOf(key);
+  const meaning = meaningOf(key);
+  const tSize = Math.min(19, transSize(w.translation));
+  return (
+    <Card style={{ borderRadius: 30, padding: 0, gap: 0, overflow: 'hidden' }}>
+      {w.image ? <View style={{ padding: 12, paddingBottom: 0 }}><WordPhoto word={w} /></View> : null}
+      {emoji ? (
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ height: 140, backgroundColor: colors.limeSoft, alignItems: 'center', justifyContent: 'center' }}>
+          <T size={76} style={{ lineHeight: 92 }}>{emoji}</T>
+        </View>
+      ) : null}
+      <View style={{ padding: 22, gap: 12 }}>
+        <WordHead word={w} big badge={badge} />
+        <View style={{ alignSelf: 'flex-start', maxWidth: '100%', backgroundColor: colors.limeSoft, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6 }}>
+          <T w="extrabold" size={tSize} color={colors.forestText} style={{ lineHeight: Math.round(tSize * 1.3) }}>{w.translation}</T>
+        </View>
+        {meaning ? (
+          <View style={{ gap: 2, marginTop: 2 }}>
+            <T w="extrabold" size={12.5} color={colors.muted}>Ma'nosi</T>
+            <T w="semibold" size={16} style={{ lineHeight: 22 }}>{meaning}</T>
+          </View>
+        ) : null}
+        <Example word={w} />
+        <PluralTag word={w} />
+        <Association word={w} />
+      </View>
+    </Card>
   );
 }

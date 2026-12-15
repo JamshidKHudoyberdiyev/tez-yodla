@@ -42,10 +42,10 @@ initMonitoring();
 
 function RootLayout() {
   const [fontsLoaded] = useFonts({
-    Inter_400Regular: require('../../assets/fonts/Inter_400Regular.ttf'),
-    Inter_500Medium: require('../../assets/fonts/Inter_500Medium.ttf'),
-    Inter_600SemiBold: require('../../assets/fonts/Inter_600SemiBold.ttf'),
-    Inter_700Bold: require('../../assets/fonts/Inter_700Bold.ttf'),
+    Nunito_600SemiBold: require('../../assets/fonts/Nunito_600SemiBold.ttf'),
+    Nunito_700Bold: require('../../assets/fonts/Nunito_700Bold.ttf'),
+    Nunito_800ExtraBold: require('../../assets/fonts/Nunito_800ExtraBold.ttf'),
+    Nunito_900Black: require('../../assets/fonts/Nunito_900Black.ttf'),
   });
   if (!fontsLoaded) return <SplashStatic />;
   return (
