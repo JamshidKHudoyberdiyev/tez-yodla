@@ -18,14 +18,14 @@ describe('cardInfo', () => {
     expect([...new Set(missing)]).toEqual([]);
   });
 
-  it("izoh Essential uslubida: to'liq gap, so'zning o'zi bor, 18 so'zdan oshmaydi", () => {
+  it("izoh Essential uslubida: to'liq gap, so'zning o'zi bor, 22 so'zdan oshmaydi (ikki ma'noli so'zlarda ikki gap)", () => {
     for (const k of cardInfoKeys()) {
       const m = meaningOf(k);
       if (m) {
         const head = k.split('#')[0].toLowerCase();
         expect([k, m.toLowerCase().includes(head)]).toEqual([k, true]);
         expect([k, /^[A-Z]/.test(m) && m.endsWith('.')]).toEqual([k, true]);
-        expect(m.split(' ').length).toBeLessThanOrEqual(18);
+        expect(m.split(' ').length).toBeLessThanOrEqual(22);
       }
       const e = emojiOf(k);
       if (e) expect(e.length).toBeLessThanOrEqual(8);
