@@ -154,6 +154,7 @@ export default function VerbSession() {
   }
   if (!verb) return null;
 
+  const close = () => router.back();
   const hdr = <LightHeader onClose={close} progress={(stepIdx + (item + 1) / Math.max(1, items.length)) / steps.length} count={`${item + 1} / ${items.length}`} />;
   const headerC = comboChip ? <View style={{ gap: 10 }}>{hdr}{comboChip}</View> : hdr;
 
