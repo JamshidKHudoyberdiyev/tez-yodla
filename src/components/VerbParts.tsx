@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Feather } from '@expo/vector-icons';
-import { Pressable, View } from 'react-native';
+import { Dimensions, Pressable, View } from 'react-native';
 import { T, type IconName } from '@/components/ui';
 import { WORDS } from '@/data/words';
 import { speakTts, speakTtsSequence } from '@/lib/speech';
@@ -14,6 +14,16 @@ export const ipaOf = (base: string) => IPA.get(base) ?? IPA_EXTRA[base];
 /** Uzun shakl katakka sig'sin: understood → 15 */
 /** Sarlavha: understand → 36 */
 const headSize = (w: string) => (w.length <= 7 ? 44 : w.length <= 10 ? 36 : 30);
+
+/**
+ * Shrift o'lchami oldindan, matn uzunligidan hisoblanadi. adjustsFontSizeToFit Android'da avval katta chizib,
+ * keyin kichraytiradi — har yangi kartada «pirpirash» bo'ladi. `room` — ekran kengligidan ayriladigan joy (px).
+ */
+export function fitFont(text: string, max: number, room: number, lines = 1, minScale = 0.6) {
+  const width = (Dimensions.get('window').width - room) * lines;
+  const fit = Math.floor(width / (Math.max(1, text.length) * 0.58));
+  return Math.max(Math.round(max * minScale), Math.min(max, fit));
+}
 
 /** Guruh belgisi: A · B · B */
 export function Formula({ letters, size = 22 }: { letters: Letter[]; size?: number }) {
@@ -73,6 +83,9 @@ function FormsRows({ verb }: { verb: Verb }) {
   const forms = [verb.base, verb.past, verb.part];
   const LABELS = topicOf(verb).labels;
   const uz = verb.topic === 'adj' ? uzDegrees(verb) : null;
+  // Uchala qator bir xil o'lchamda: eng uzun shaklga qarab; sig'masa 2 qatorga o'tadi (kesilmaydi)
+  const longest = forms.flatMap((f) => f.split('/')).reduce((a, b) => (b.length > a.length ? b : a), '');
+  const formSize = fitFont(longest, 18, uz ? 254 : 194, 1, 0.8);
   return (
     <View style={{ borderRadius: 16, backgroundColor: colors.surfaceMuted, overflow: 'hidden' }}>
       {forms.map((f, i) => {
@@ -82,7 +95,7 @@ function FormsRows({ verb }: { verb: Verb }) {
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: colors.bg, opacity: pressed ? 0.6 : 1 })}>
             <T size={13} color={colors.muted} style={{ width: 66 }}>{sentenceCase(LABELS[i])}</T>
             <View style={{ flex: 1, minWidth: 0, paddingVertical: b ? 6 : 0 }}>
-              <T w="extrabold" size={18} color={i ? colors.forestText : colors.ink} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{a}</T>
+              <T w="extrabold" size={formSize} color={i ? colors.forestText : colors.ink} numberOfLines={2}>{a}</T>
               {b ? <T w="semibold" size={13} color={colors.muted} numberOfLines={1}>yoki {b}</T> : null}
             </View>
             {uz ? <T size={13.5} color={colors.muted} numberOfLines={1}>{uz[i]}</T> : <Feather name="volume-2" size={15} color={colors.faint} />}
@@ -102,11 +115,11 @@ export function VerbHead({ verb, label, children }: { verb: Verb; label?: string
       {label ? <T w="bold" size={13} color={colors.forestText}>{sentenceCase(label)}</T> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         {verb.topic === 'pv' ? (
-          <T w="extrabold" size={headSize(verb.base)} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ flex: 1, letterSpacing: -1 }}>
-            {verb.base.split(' ')[0]} <T w="extrabold" size={headSize(verb.base)} color={colors.forestText} style={{ letterSpacing: -1 }}>{particleOf(verb)}</T>
+          <T w="extrabold" size={fitFont(verb.base, headSize(verb.base), 140)} numberOfLines={1} style={{ flex: 1, letterSpacing: -1 }}>
+            {verb.base.split(' ')[0]} <T w="extrabold" size={fitFont(verb.base, headSize(verb.base), 140)} color={colors.forestText} style={{ letterSpacing: -1 }}>{particleOf(verb)}</T>
           </T>
         ) : (
-          <T w="extrabold" size={headSize(verb.base)} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ flex: 1, letterSpacing: -1 }}>{verb.base}</T>
+          <T w="extrabold" size={fitFont(verb.base, headSize(verb.base), 140, 1, 0.7)} numberOfLines={1} style={{ flex: 1, letterSpacing: -1 }}>{verb.base}</T>
         )}
         <Speaker texts={formsOf(verb)} size={48} label="Uchala shaklni eshitish" />
       </View>

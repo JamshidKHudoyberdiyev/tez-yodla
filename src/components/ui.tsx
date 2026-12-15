@@ -2,7 +2,7 @@ import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Children, isValidElement, ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Modal, Pressable, ScrollView, type ScrollViewInstance, StyleProp, StyleSheet, Text, TextProps, TextStyle, View, ViewStyle } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, font, FontScaleContext, radius, themed, ThemeContext } from '../lib/theme';
 
 export type IconName = keyof typeof Feather.glyphMap;
@@ -113,6 +113,14 @@ function useKeyboardOverlap(enabled: boolean) {
   return { ref, overlap, onLayout: measure };
 }
 
+type Edge = 'top' | 'bottom' | 'left' | 'right';
+const padEdges = (i: { top: number; bottom: number; left: number; right: number }, e: Edge[]): ViewStyle => ({
+  paddingTop: e.includes('top') ? i.top : 0,
+  paddingBottom: e.includes('bottom') ? i.bottom : 0,
+  paddingLeft: e.includes('left') ? i.left : 0,
+  paddingRight: e.includes('right') ? i.right : 0,
+});
+
 export function Screen({ children, scroll = true, bg = colors.bg, padded = true, footer, header, edges, sheet, sheetBorder, avoidKeyboard }: {
   children: ReactNode;
   /** Tepada qotib turadigan sarlavha (aylantirilganda ham ko'rinadi). Berilmasa — birinchi bola `BackHeader` bo'lsa, o'zi tepaga qotiriladi. */
@@ -148,7 +156,9 @@ export function Screen({ children, scroll = true, bg = colors.bg, padded = true,
     if (isValidElement(first) && first.type === BackHeader) { pinned = first; rest = kids.slice(1); }
   }
   const body = (
-    <SafeAreaView style={{ flex: 1, backgroundColor: bg }} edges={(sheet && footer) || kb ? safeEdges.filter((e) => e !== 'bottom') : safeEdges}>
+    // SafeAreaView o'rniga oddiy View: yangi ekran birinchi kadrdayoq to'g'ri bo'shliq bilan chiziladi
+    // (SafeAreaView telefonda birinchi kadrni bo'shliqsiz chizib, keyin sakraydi — har so'zda «pirpirash»).
+    <View style={{ flex: 1, backgroundColor: bg, ...padEdges(insets, (sheet && footer) || kb ? safeEdges.filter((e) => e !== 'bottom') : safeEdges) }}>
       {pinned ? <View style={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 10, gap: 10, backgroundColor: bg, zIndex: 1 }}>{pinned}</View> : null}
       {scroll ? (
         <ScrollView contentContainerStyle={[content, pinned ? { paddingTop: 6 } : null, { flexGrow: 1 }]} keyboardShouldPersistTaps="handled">
@@ -158,7 +168,7 @@ export function Screen({ children, scroll = true, bg = colors.bg, padded = true,
         <View style={[{ flex: 1 }, content]}>{children}</View>
       )}
       {footer ? <View style={footerStyle}>{footer}</View> : null}
-    </SafeAreaView>
+    </View>
   );
   return avoidKeyboard ? <View ref={avoid.ref as never} onLayout={avoid.onLayout} collapsable={false} style={{ flex: 1, backgroundColor: bg, paddingBottom: avoid.overlap }}>{body}</View> : body;
 }

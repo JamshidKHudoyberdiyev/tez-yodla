@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { buzz, Confetti } from '@/components/Motion';
 import { Button, Group, Screen, T } from '@/components/ui';
-import { InlineExamples, Speaker, VerbExamples, VerbHead } from '@/components/VerbParts';
+import { fitFont, InlineExamples, Speaker, VerbExamples, VerbHead } from '@/components/VerbParts';
 import { shuffle } from '@/lib/drill';
 import { speakTts, speakTtsSequence, stopSpeech } from '@/lib/speech';
 import { useStore } from '@/lib/store';
@@ -134,7 +134,7 @@ function KnowCheck({ verb, header, onKnown, onLearn }: { verb: Verb; header: Rea
       <View style={{ backgroundColor: colors.surface, borderRadius: 26, padding: 20, gap: 8 }}>
         <T w="extrabold" size={22}>Tekshirib ko'ramiz</T>
         <T size={14} color={colors.muted}>To'g'ri yozsangiz, bu {t.unit} takrorlashda kam chiqadi. Xato bo'lsa — birga o'rganamiz.</T>
-        <T w="extrabold" size={30} color={colors.forestText} style={{ textAlign: 'center', marginTop: 10 }} numberOfLines={2} adjustsFontSizeToFit>{verb.uz}</T>
+        <T w="extrabold" size={fitFont(verb.uz, 30, 120, 2)} color={colors.forestText} style={{ textAlign: 'center', marginTop: 10 }} numberOfLines={2}>{verb.uz}</T>
         <T size={16} color={colors.muted} style={{ textAlign: 'center' }}>{verb.base} → ? → ?</T>
         <View style={{ flexDirection: 'row', gap: 12, marginTop: 10 }}>
           {box(past, setPast, t.labels[1], false)}
@@ -171,7 +171,7 @@ export function PastStep({ verb, header, onDone }: { verb: Verb; header: ReactNo
           <View style={{ flex: 1 }}><Label>{topicOf(verb).pastPrompt}</Label></View>
           <Speaker texts={[verb.base]} size={40} label="Fe'lni eshitish" />
         </View>
-        <T w="extrabold" size={30} color={colors.forestText} style={{ textAlign: 'center' }} numberOfLines={2} adjustsFontSizeToFit>{verb.uz}</T>
+        <T w="extrabold" size={fitFont(verb.uz, 30, 120, 2)} color={colors.forestText} style={{ textAlign: 'center' }} numberOfLines={2}>{verb.uz}</T>
         <T size={16} color={colors.muted} style={{ textAlign: 'center' }}>{verb.base} → <T w="extrabold" size={16}>?</T></T>
         <TextInput value={text} onChangeText={setText} editable={result === null} autoFocus autoCapitalize="none" autoCorrect={false} spellCheck={false}
           returnKeyType="done" onSubmitEditing={check} placeholder={verb.past.includes('/') ? topicOf(verb).pastStep.toLowerCase() : target.includes(' ') ? `${target.split(' ').length} ta so'z` : `${target.length} ta harf`} placeholderTextColor={colors.placeholder} accessibilityLabel={topicOf(verb).pastStep}
@@ -354,7 +354,7 @@ export function WriteStep({ verb, header, onDone, prefix = '' }: { verb: Verb; h
           <View style={{ flex: 1 }}><Label>{`${prefix}${topicOf(verb).writePrompt}`}</Label></View>
           <Speaker texts={[verb.base]} size={40} label="Fe'lni eshitish" />
         </View>
-        <T w="extrabold" size={32} color={colors.forestText} style={{ textAlign: 'center' }} numberOfLines={2} adjustsFontSizeToFit>{verb.uz}</T>
+        <T w="extrabold" size={fitFont(verb.uz, 32, 120, 2)} color={colors.forestText} style={{ textAlign: 'center' }} numberOfLines={2}>{verb.uz}</T>
         <T size={16} color={colors.muted} style={{ textAlign: 'center' }}>{verb.base} → ? → ?</T>
         <View style={{ flexDirection: 'row', gap: 12, marginTop: 10 }}>
           {box(past, setPast, topicOf(verb).labels[1], r?.past, false)}
@@ -447,7 +447,7 @@ export function RecallStep({ verb, header, onDone, prefix = '', know = false }: 
       {header}
       <View style={{ backgroundColor: colors.surface, borderRadius: 26, padding: 20, gap: 8 }}>
         <Label>{know ? "Tekshirib ko'ramiz" : `${prefix}${topicOf(verb).writePrompt}`}</Label>
-        <T w="extrabold" size={30} color={colors.forestText} style={{ textAlign: 'center', marginTop: 6 }} numberOfLines={2} adjustsFontSizeToFit>{verb.uz}</T>
+        <T w="extrabold" size={fitFont(verb.uz, 30, 120, 2)} color={colors.forestText} style={{ textAlign: 'center', marginTop: 6 }} numberOfLines={2}>{verb.uz}</T>
         <T size={15} color={colors.muted} style={{ textAlign: 'center' }}>{words} ta so'zdan iborat</T>
         <TextInput value={text} onChangeText={setText} editable={result === null} autoFocus autoCapitalize="none" autoCorrect={false} spellCheck={false}
           returnKeyType="done" onSubmitEditing={check} placeholder={verb.base.split(' ').map(() => '___').join(' ')} placeholderTextColor={colors.placeholder} accessibilityLabel="Iborani yozing"
