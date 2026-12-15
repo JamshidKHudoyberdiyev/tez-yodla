@@ -491,7 +491,6 @@ function SessionBody({ askExit }: { askExit: (k: ExitKind, where?: string) => vo
             <LearnCard word={w} badge={kind === 'relearn' ? 'Qayta yodlash' : undefined} />
           </View>
         </Pop>
-        <SayAloud key={w.id} word={w.word} />
       </Screen>
     );
   }
@@ -960,7 +959,6 @@ function RecallCard({ word: w, revealed, showIpa, tip }: { word: Word; revealed:
           {w.image ? <View style={{ margin: -10, marginBottom: 0 }}><WordPhoto word={w} height={160} /></View> : null}
           <WordHead word={w} />
           <T w="bold" size={transSize(w.translation)} color={colors.forestText} style={{ lineHeight: Math.round(transSize(w.translation) * 1.25) }}>{w.translation}</T>
-          <Association word={w} />
           <Example word={w} />
         </Card>
       }
@@ -1081,27 +1079,6 @@ function GradeButtons({ onGrade, card, today }: { onGrade: (g: Grade) => void; c
 function ModeBadge({ mode }: { mode: ReviewMode }) {
   const map: Record<ReviewMode, string> = { choice: "Test: tarjimasini toping", reverse: 'Teskari test: inglizchasini toping', write: 'Yozma: tarjimadan yozing', cloze: "Gap ichida: bo'sh joyni to'ldiring", listen: 'Eshitib yozing', listenChoice: "Eshitib toping: ma'nosini tanlang" };
   return <T w="bold" size={13} color={colors.muted} style={{ textTransform: 'uppercase', letterSpacing: 0.8 }}>{map[mode]}</T>;
-}
-
-/**
- * «Tinglang va takrorlang»: har bosishda so'z o'qiladi (1-marta sekin), foydalanuvchi ortidan ovoz chiqarib aytadi.
- * Ovozni tanib olish yo'q — bu o'zini nazorat qilish uchun hisoblagich.
- */
-function SayAloud({ word }: { word: string }) {
-  const [n, setN] = useState(0);
-  const done = n >= 3;
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`So'zni tinglash va takrorlash, ${n}/3`} onPress={() => { speak(word, n === 0); setN(Math.min(3, n + 1)); }}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface, borderRadius: 22, padding: 14, opacity: pressed ? 0.85 : 1 })}>
-      <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: done ? colors.limeSoft : colors.forest, alignItems: 'center', justifyContent: 'center' }}>
-        <Feather name={done ? 'check' : 'volume-2'} size={22} color={done ? colors.forestText : '#FFFFFF'} />
-      </View>
-      <View style={{ flex: 1, gap: 2 }}>
-        <T w="bold" size={15}>{done ? "Zo'r! Talaffuz quloqqa o'rnashdi" : n === 0 ? 'Tinglang va ovoz chiqarib ayting' : 'Yana bir bor ayting'}</T>
-        <T size={13} color={colors.muted}>{n} / 3 marta</T>
-      </View>
-    </Pressable>
-  );
 }
 
 /**
@@ -1649,7 +1626,7 @@ function MatchPage({ group, audio, header, onMistake, onDone, pageLabel }: { gro
 
 /**
  * Tanishish kartasi (B dizayn): tepada rasm (Unsplash surati yoki emoji), so'z, tarjima yashil tabletkada,
- * «Ma'nosi» — sodda inglizcha izoh, misol, ko'plik va assotsiatsiya. Rasm yoki izoh bo'lmasa — o'sha qism chiqmaydi.
+ * «Ma'nosi» — sodda inglizcha izoh, misol va ko'plik. Assotsiatsiya faqat yozishda «Yordam» bosilganda chiqadi. Rasm yoki izoh bo'lmasa — o'sha qism chiqmaydi.
  */
 function LearnCard({ word: w, badge }: { word: Word; badge?: string }) {
   const key = senseKey(w);
@@ -1677,7 +1654,6 @@ function LearnCard({ word: w, badge }: { word: Word; badge?: string }) {
         ) : null}
         <Example word={w} />
         <PluralTag word={w} />
-        <Association word={w} />
       </View>
     </Card>
   );
