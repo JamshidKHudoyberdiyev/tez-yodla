@@ -9,12 +9,15 @@ import type { Card } from './srs';
 export interface ReminderTime { h: number; m: number }
 export interface ReminderPrefs { enabled: boolean; times: ReminderTime[]; evening: boolean }
 
-export interface PlannedNotification { id: string; at: number; title: string; body: string; kind: 'daily' | 'evening' | 'reinforce' }
+export interface PlannedNotification { id: string; at: number; title: string; body: string; kind: 'daily' | 'evening' | 'reinforce' | 'comeback' }
 
 export const EVENING_HOUR = 21;
 /** Kechki mustahkamlash eslatmasi vaqti */
 export const REINFORCE_AT = { h: 20, m: 30 };
-export const PLAN_DAYS = 7;
+/** Bugun + 7 kun. Ilova ochilmasa, 7-kundan keyin eslatma to'xtaydi (bezor qilmaymiz). */
+export const PLAN_DAYS = 8;
+/** Shuncha kun ketma-ket mashq qilinmasa, kuniga bitta «qaytaruvchi» eslatma qoladi */
+export const COMEBACK_AFTER = 2;
 export const MAX_TIMES = 6;
 
 export const timeLabel = (h: number, m: number) => `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
@@ -80,6 +83,22 @@ export function eveningText(streak: number, isToday: boolean): { title: string; 
     : { title: '🔥 Bugun hali mashq qilinmadi', body: "5 ta so'z yetadi — 3 daqiqada streakni saqlab qoling." };
 }
 
+/** Bir necha kun kirmaganlar uchun: kuniga bitta, yumshoq ohangda. `last` — oxirgi (7-kun) eslatma. */
+export function comebackText(missed: number, dueWords: string[], last: boolean): { title: string; body: string } {
+  if (last) return { title: 'Qaytadan boshlaymizmi?', body: "Bugun atigi 5 ta so'z, 3 daqiqa. Irbis kutib turibdi 🐾" };
+  const n = dueWords.length;
+  const options = n
+    ? [
+        { title: "Irbis sizni sog'indi 🐾", body: `«${dueWords[0]}» ni eslaysizmi? ${n} ta so'z takrorlashni kutyapti.` },
+        { title: `${missed} kundan beri ko'rinmadingiz`, body: `${list(dueWords)} — unutilmasidan 3 daqiqada takrorlab oling.` },
+      ]
+    : [
+        { title: "Irbis sizni sog'indi 🐾", body: "5 ta yangi so'z, 3 daqiqa — bog'ingiz sizni kutyapti." },
+        { title: `${missed} kundan beri ko'rinmadingiz`, body: "Kichik qadamdan boshlaymiz: bugun 5 ta so'z yetadi." },
+      ];
+  return options[missed % options.length];
+}
+
 export function reinforceText(words: string[]): { title: string; body: string } {
   return { title: `🌙 Bugungi ${words.length} ta so'zni mustahkamlang`, body: `${list(words)} — 2 daqiqa. Uxlashdan oldin ko'rilgan so'z ertaga yaxshiroq esda turadi.` };
 }
@@ -109,11 +128,20 @@ export function planReminders(opts: {
   if (ew.length && reinforceAt > soon) {
     out.push({ id: `tez-reinf-${today}`, at: reinforceAt, kind: 'reinforce', ...reinforceText(ew) });
   }
-  for (let k = 0; k < (opts.days ?? PLAN_DAYS); k++) {
+  const days = opts.days ?? PLAN_DAYS;
+  for (let k = 0; k < days; k++) {
     if (k === 0 && doneToday) continue;
     const day = today + k;
     const dueAll = dueWordsOn(cards, day).map(wordOf).filter((w): w is string => !!w);
     const due = opts.reviewCap ? dueAll.slice(0, opts.reviewCap) : dueAll;
+    // Shu kungacha necha kun ketma-ket mashq qilinmagan bo'ladi (ilova shu orada ochilsa, reja qaytadan tuziladi)
+    const missed = doneToday ? k - 1 : k;
+    if (missed >= COMEBACK_AFTER) {
+      const t = times[0];
+      const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + k, t.h, t.m).getTime();
+      if (at > soon) out.push({ id: `tez-back-${day}`, at, kind: 'comeback', ...comebackText(missed, due, k === days - 1) });
+      continue;
+    }
     times.forEach((t, i) => {
       const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + k, t.h, t.m).getTime();
       if (at <= soon) return;

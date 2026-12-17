@@ -15,7 +15,12 @@ describe('planReminders', () => {
   it('plans every chosen time for a week, with real due words', () => {
     const p = planReminders({ ...base, prefs: { enabled: true, times: [at(20), at(15)], evening: true }, doneToday: false });
     const daily = p.filter((x) => x.kind === 'daily');
-    expect(daily).toHaveLength(14);
+    expect(daily).toHaveLength(4); // bugun va ertaga — har bir vaqtda
+    const back = p.filter((x) => x.kind === 'comeback');
+    expect(back).toHaveLength(6); // keyin kuniga bittadan, 7-kungacha
+    expect(new Date(back[0].at).getHours()).toBe(15);
+    expect(back[back.length - 1].title).toBe('Qaytadan boshlaymizmi?');
+    expect(p.filter((x) => x.kind === 'evening').every((x) => x.at < back[0].at)).toBe(true);
     expect(new Date(daily[0].at).getHours()).toBe(15);
     expect(daily[0].body + daily[0].title).toContain('honey');
     expect(daily[1].title).toContain('hali ham kutyapti');
@@ -33,7 +38,14 @@ describe('planReminders', () => {
   it('does not schedule times already passed today', () => {
     const p = planReminders({ ...base, prefs: { enabled: true, times: [at(8)], evening: false }, doneToday: false });
     expect(p.some((x) => x.id.startsWith(`tez-day-${T}-`))).toBe(false);
-    expect(p).toHaveLength(6);
+    expect(p).toHaveLength(7);
+  });
+  it('starts the quiet comeback one day later when today is done', () => {
+    const p = planReminders({ ...base, prefs: { enabled: true, times: [at(20)], evening: false }, doneToday: true });
+    expect(p.filter((x) => x.kind === 'daily').map((x) => x.id)).toEqual([`tez-day-${T + 1}-20:00`, `tez-day-${T + 2}-20:00`]);
+    expect(p.find((x) => x.kind === 'comeback')?.id).toBe(`tez-back-${T + 3}`);
+    expect(p.some((x) => x.id === `tez-back-${T + 7}`)).toBe(true);
+    expect(p.some((x) => x.id.endsWith(`${T + 8}`))).toBe(false);
   });
   it('varies the wording from day to day', () => {
     const titles = new Set([0, 1, 2, 3].map((v) => dailyText(['honey', 'forest'], 5, 3, v).title));

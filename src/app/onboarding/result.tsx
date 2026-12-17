@@ -10,6 +10,7 @@ import { CountStepper } from '@/components/SettingsUI';
 import { deckById, DECKS, Level } from '@/data/words';
 import { recommendedDeck } from '@/lib/plan';
 import { dailyMinutes } from '@/lib/plan';
+import { notificationsSupported } from '@/lib/notify';
 import { useStore } from '@/lib/store';
 import { colors, font } from '@/lib/theme';
 
@@ -32,10 +33,11 @@ export default function LevelResult() {
   // Google'dan kelgan ism (bo'lsa) oldindan yozilgan bo'ladi
   const [name, setName] = useState(state.name);
 
+  // Natijadan keyin eslatma so'raladi (alohida ekran), keyin bosh sahifa
   const start = () => {
     if (retake) { setLevel(level); router.replace('/settings/profile'); return; }
     finishOnboarding({ name: name.trim(), level, dailyNew: goal, deckId: deck.id, topics });
-    router.replace('/home');
+    router.replace(notificationsSupported && !state.prefs.reminder.enabled ? '/onboarding/reminder' : '/home');
   };
 
   return (
