@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Mascot } from '@/components/Mascot';
 import { Pop } from '@/components/Motion';
@@ -16,6 +16,7 @@ const PRESETS = [8, 13, 20];
  * Daraja natijasidan keyin: «Har kuni eslatib turaymi?» (Irbis bilan, vaqt tanlanadi).
  * «Eslatmani yoqish» — ruxsat so'raladi. «Keyinroq» — hech narsa yozilmaydi,
  * shuning uchun birinchi mashg'ulot oxirida yana bir marta so'raladi (session.tsx → ReminderAsk).
+ * Eski foydalanuvchilarga bosh sahifadan bir marta ochiladi (`?from=home`) — keyin orqaga qaytadi.
  */
 export default function OnboardingReminder() {
   const { state, setPrefs } = useStore();
@@ -23,7 +24,10 @@ export default function OnboardingReminder() {
   const [other, setOther] = useState(false);
   const [busy, setBusy] = useState(false);
   const custom = !PRESETS.includes(time.h) || time.m !== 0;
-  const home = () => router.replace('/home');
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  const home = () => (from === 'home' && router.canGoBack() ? router.back() : router.replace('/home'));
+  // Ekran bir marta ko'rsatiladi: qaysi tugma bosilishidan qat'i nazar, qayta ochilmaydi
+  useEffect(() => { if (!state.prefs.reminderPrompted) setPrefs({ reminderPrompted: true }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const enable = async () => {
     setBusy(true);

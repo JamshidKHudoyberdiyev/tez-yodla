@@ -89,6 +89,8 @@ export interface Prefs {
   reminder: ReminderPrefs;
   /** Eslatma haqida bir marta so'ralganmi (birinchi mashg'ulotdan keyin) */
   reminderAsked: boolean;
+  /** «Har kuni eslatib turaymi?» ekrani ko'rsatilganmi (yangilarga natijadan keyin, eskilarga bir marta ochilganda) */
+  reminderPrompted: boolean;
   /** O'yinlar rekordlari */
   gameBest: Record<string, number>;
   /** Mavzu: yorug' (default), tungi yoki telefon sozlamasiga qarab */
@@ -99,6 +101,7 @@ export const defaultPrefs: Prefs = {
   steps: { recall: true, test: true, match: true, write: true, context: true },
   reminder: { enabled: false, times: [{ h: 20, m: 0 }], evening: true },
   reminderAsked: false,
+  reminderPrompted: false,
   gameBest: {},
   theme: 'light',
   testOptions: 4,

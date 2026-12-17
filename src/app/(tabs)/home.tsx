@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { type ReactNode } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { Image, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ring } from '@/components/Art';
@@ -10,6 +10,7 @@ import { Avatar } from '@/components/Avatar';
 import { Button, IconTile, T, type IconName } from '@/components/ui';
 import { capReviews, EVENING_FROM_HOUR, EXTRA_NEW, learnedOn, todayPlan } from '@/lib/plan';
 import { useStore } from '@/lib/store';
+import { notificationsSupported } from '@/lib/notify';
 import { activeDraft, draftMinutes, type SessionDraft } from '@/lib/draft';
 import { isDue } from '@/lib/srs';
 import { ADJS, PVS, VERBS, verbByBase } from '@/lib/verbs';
@@ -29,6 +30,14 @@ function greeting(d = new Date()) {
 
 export default function Home() {
   const { state, words, today, streak, repairStreak, dismissBreak, wordById, setDraft } = useStore();
+  // Eski foydalanuvchi: eslatma yoqilmagan va hech so'ralmagan bo'lsa — «Har kuni eslatib turaymi?» bir marta
+  const p = state.prefs;
+  const askReminder = notificationsSupported && state.onboarded && !p.reminder.enabled && !p.reminderAsked && !p.reminderPrompted;
+  useEffect(() => {
+    if (!askReminder) return;
+    const t = setTimeout(() => router.push('/onboarding/reminder?from=home'), 900);
+    return () => clearTimeout(t);
+  }, [askReminder]);
   // Mashg'ulot o'rtada qolgan bo'lsa — asosiy karta o'rnida «Davom ettirish»
   const draft = activeDraft(state.draft, today, state.cards, (id) => !!wordById(id));
   const mistakeCount = Object.keys(state.mistakes).filter((id) => !!wordById(id)).length;
