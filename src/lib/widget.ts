@@ -1,6 +1,7 @@
 import { dueWordsOn } from './reminders';
 import type { AppState } from './store';
 import { computeStreak } from './streak';
+import { boughtFreezes, paidRepairs, type Coins } from './coins';
 
 /** Bosh ekran vidjeti uchun holat (sof funksiya — test qilinadi). */
 export type DotState = 'done' | 'today' | 'missed' | 'future';
@@ -21,10 +22,13 @@ const WEEK = ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh'];
 export const weekdayLabel = (day: number) => WEEK[new Date(day * 86_400_000).getUTCDay()];
 
 export function widgetModel(
-  state: Pick<AppState, 'onboarded' | 'log' | 'doneDays' | 'streakRepairs' | 'streakDismissed' | 'cards' | 'dailyNew'> & { prefs: { reviewCap?: number } },
+  state: Pick<AppState, 'onboarded' | 'log' | 'doneDays' | 'streakRepairs' | 'streakDismissed' | 'cards' | 'dailyNew'> & { prefs: { reviewCap?: number }; coins?: Coins },
   today: number,
 ): WidgetModel {
-  const s = computeStreak({ log: state.log, doneDays: state.doneDays, repairs: state.streakRepairs, dismissed: state.streakDismissed, today });
+  const s = computeStreak({
+    log: state.log, doneDays: state.doneDays, repairs: state.streakRepairs, dismissed: state.streakDismissed, today,
+    bought: state.coins ? boughtFreezes(state.coins) : [], paid: state.coins ? paidRepairs(state.coins) : [],
+  });
   const counted = (d: number) => s.active.has(d) || s.frozen.has(d) || s.repaired.has(d);
   const days: WidgetDay[] = [-3, -2, -1, 0, 1].map((k) => {
     const d = today + k;
