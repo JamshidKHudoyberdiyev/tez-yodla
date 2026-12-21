@@ -3,6 +3,7 @@
  * Har foydalanuvchining butun holati Supabase'dagi `progress` jadvalida bitta qator (jsonb) bo'lib turadi.
  * Tarmoq qismi: lib/auth.tsx.
  */
+import { mergeCoins } from './coins';
 import type { Card } from './srs';
 import type { AppState } from './store';
 import { mergeRateAsk } from './rate';
@@ -76,6 +77,7 @@ export function mergeStates(cloud: AppState, local: AppState): AppState {
     verbAnswers: (cloud.verbAnswers?.length ?? 0) >= (local.verbAnswers?.length ?? 0) ? (cloud.verbAnswers ?? []) : (local.verbAnswers ?? []),
     reviewLog: [...cloud.reviewLog, ...local.reviewLog].sort((a, b) => a.d - b.d).slice(-4000),
     rateAsk: mergeRateAsk(cloud.rateAsk, local.rateAsk),
+    coins: mergeCoins(cloud.coins, local.coins),
     events: local.events,
   };
 }
