@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ReminderSync } from '@/components/ReminderSync';
+import { WidgetSync } from '@/components/WidgetSync';
 import { initMonitoring, wrapRoot } from '@/lib/monitoring';
 import { SpeechNotice } from '@/components/SpeechNotice';
 import { SplashIntro, SplashStatic } from '@/components/SplashIntro';
@@ -33,6 +34,7 @@ function Root() {
     </Stack>
     <SpeechNotice />
     <ReminderSync />
+    <WidgetSync />
     {intro ? <SplashIntro onDone={() => setIntro(false)} /> : null}
     </View>
   );

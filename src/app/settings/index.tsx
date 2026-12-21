@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Feather } from '@expo/vector-icons';
-import { ActivityIndicator, Modal, Pressable, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/Avatar';
 import { DeleteAccountRow } from '@/components/DeleteAccount';
 import { SettingGroup, SettingRow } from '@/components/SettingsUI';
+import { pinWidget, widgetSupported } from '@/widget/pin';
 import { BackHeader, Button, IconTile, Screen, T } from '@/components/ui';
 import { AUTH_REQUIRED, useAuth } from '@/lib/auth';
 import { appVersion } from '@/lib/monitoring';
@@ -42,6 +43,10 @@ export default function Settings() {
   const { state, streak } = useStore();
   const auth = useAuth();
   const [askOut, setAskOut] = useState(false);
+  // Launcher qo'llamasa — qo'lda qo'shish yo'lini aytamiz
+  const addWidget = async () => {
+    if (!(await pinWidget())) Alert.alert('Vidjet qo\'shish', "Bosh ekranda bo'sh joyni bosib turing → «Vidjetlar» → Tez Yodla.");
+  };
   const insets = useSafeAreaInsets();
   const [leaving, setLeaving] = useState(false);
   const p = state.prefs;
@@ -83,6 +88,7 @@ export default function Settings() {
 
       <SettingGroup label="Eslatma va ovoz">
         <SettingRow icon="bell" tone="amber" title="Kunlik eslatma" value={p.reminder.enabled && p.reminder.times.length ? p.reminder.times.slice(0, 2).map((t) => timeLabel(t.h, t.m)).join(', ') + (p.reminder.times.length > 2 ? ` +${p.reminder.times.length - 2}` : '') : "o'chiq"} onPress={() => router.push('/settings/reminder')} />
+        {widgetSupported ? <SettingRow icon="grid" tone="green" title="Bosh ekran vidjeti" sub="Streak va bugungi so'zlar ko'rinib turadi" onPress={addWidget} /> : null}
         <SettingRow icon="volume-2" tone="blue" title="Ovoz va talaffuz" value={p.accent === 'uk' ? 'Britaniya' : 'Amerika'} onPress={() => router.push('/settings/voice')} last />
       </SettingGroup>
 

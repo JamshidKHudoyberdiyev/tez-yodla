@@ -2,7 +2,7 @@
   "expo": {
     "name": "Tez Yodla",
     "slug": "tez-yodla",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -72,6 +72,26 @@
           "cameraPermission": "Kitob sahifasini suratga olib, undagi so'zlarni qo'shish uchun kameraga ruxsat kerak.",
           "microphonePermission": false,
           "recordAudioAndroid": false
+        }
+      ],
+      [
+        "react-native-android-widget",
+        {
+          "fonts": ["./assets/fonts/Nunito_800ExtraBold.ttf", "./assets/fonts/Nunito_900Black.ttf"],
+          "widgets": [
+            {
+              "name": "Streak",
+              "label": "Tez Yodla — streak",
+              "description": "Kunlik streak, hafta va bugungi so'zlar",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "previewImage": "./assets/widget/preview.png",
+              "updatePeriodMillis": 1800000
+            }
+          ]
         }
       ]
     ],

@@ -15,7 +15,9 @@ import type { SessionDraft } from './draft';
 import { EVENING_BUCKET, pushReview, retentionFactor, type ReviewEntry } from './retention';
 import type { RateAsk } from './rate';
 
-const KEY = 'yodla:v1';
+/** Telefondagi saqlash kaliti (vidjet ham shu yerdan o'qiydi: src/widget/load.ts) */
+export const STORAGE_KEY = 'yodla:v1';
+const KEY = STORAGE_KEY;
 
 export type AnalyticsEvent = { name: string; at: number; props?: Record<string, string | number | boolean> };
 
@@ -128,7 +130,7 @@ export interface Backup { app: 'yodla'; version: 1; exportedAt: number; state: O
 /** Fe'l aniqligi uchun saqlanadigan oxirgi javoblar soni */
 const VERB_ANSWERS = 60;
 
-const initialState: AppState = {
+export const initialState: AppState = {
   onboarded: false,
   name: '',
   level: 'A1',
