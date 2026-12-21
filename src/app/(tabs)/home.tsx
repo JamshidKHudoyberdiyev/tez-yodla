@@ -13,6 +13,7 @@ import { useStore } from '@/lib/store';
 import { balance, rewardToday } from '@/lib/coins';
 import { Coin } from '@/components/Coin';
 import { DailyReward } from '@/components/DailyReward';
+import { ReminderOffCard } from '@/components/ReminderOffCard';
 import { notificationsSupported } from '@/lib/notify';
 import { activeDraft, draftMinutes, type SessionDraft } from '@/lib/draft';
 import { isDue } from '@/lib/srs';
@@ -167,6 +168,8 @@ export default function Home() {
         ) : null}
 
         {streak.offer ? <StreakCard info={streak} today={today} onRepair={repairStreak} onRestart={dismissBreak} /> : null}
+
+        <ReminderOffCard />
 
         {/* Bo'limlar: so'zlar, fe'llar, sifatlar va boshqalar — 2 ustunli kartochkalar */}
         <T w="bold" size={12} color={colors.muted} style={{ letterSpacing: 1, marginLeft: 4, marginTop: 4 }}>BO'LIMLAR</T>
