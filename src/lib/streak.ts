@@ -26,6 +26,10 @@ export interface StreakInput {
   /** «Yangidan boshlash» tanlangan uzilish kunlari */
   dismissed: number[];
   today: number;
+  /** Tangaga sotib olingan muzlatishlar (sotib olingan kunlar) */
+  bought?: number[];
+  /** Tangaga qaytarilgan uzilish kunlari (shartsiz) */
+  paid?: number[];
 }
 
 export interface StreakRun { start: number; end: number; length: number }
@@ -56,7 +60,7 @@ export function practiced(log: Record<number, DayLog>, day: number): number {
   return l ? l.newLearned + l.reviewed + (l.verbs ?? 0) : 0;
 }
 
-export function computeStreak({ log, doneDays, repairs, dismissed, today }: StreakInput): StreakInfo {
+export function computeStreak({ log, doneDays, repairs, dismissed, today, bought = [], paid = [] }: StreakInput): StreakInfo {
   const done = new Set(doneDays);
   const isActive = (d: number) => practiced(log, d) >= DAY_GOAL || (done.has(d) && practiced(log, d) > 0);
   const days = Object.keys(log).map(Number).filter((d) => d <= today && isActive(d));
@@ -66,6 +70,8 @@ export function computeStreak({ log, doneDays, repairs, dismissed, today }: Stre
   const runs: StreakRun[] = [];
   const first = days.length ? Math.min(...days) : today;
   const wantRepair = new Set(repairs);
+  const paidRepair = new Set(paid);
+  const boughtOn = (d: number) => bought.filter((x) => x === d).length;
 
   let cur = 0;
   let freezes = 0;
@@ -76,7 +82,10 @@ export function computeStreak({ log, doneDays, repairs, dismissed, today }: Stre
   let lastBreak: { day: number; length: number } | null = null;
   let repairing: { day: number; step: number } | null = null;
 
+  // Streak boshlanishidan oldin sotib olingan muzlatishlar ham saqlanadi
+  freezes = Math.min(MAX_FREEZES, bought.filter((x) => x < first).length);
   for (let d = first; d <= today; d++) {
+    freezes = Math.min(MAX_FREEZES, freezes + boughtOn(d));
     if (active.has(d)) {
       cur++;
       sinceEarn++;
@@ -87,6 +96,7 @@ export function computeStreak({ log, doneDays, repairs, dismissed, today }: Stre
     }
     if (d === today || cur === 0) continue; // bugun hali tugamagan; streak yo'q bo'lsa — hech narsa
     if (freezes > 0) { freezes--; frozen.add(d); continue; }
+    if (paidRepair.has(d)) { repaired.add(d); continue; }
 
     // Uzilish. Qaytarish: foydalanuvchi tanlagan, oyiga bir marta, keyingi ikki kun shug'ullangan (yoki hali kelmagan).
     const okDay = (x: number) => x >= today || active.has(x);

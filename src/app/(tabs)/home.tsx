@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ring } from '@/components/Art';
@@ -10,6 +10,9 @@ import { Avatar } from '@/components/Avatar';
 import { Button, IconTile, T, type IconName } from '@/components/ui';
 import { capReviews, EVENING_FROM_HOUR, EXTRA_NEW, learnedOn, todayPlan } from '@/lib/plan';
 import { useStore } from '@/lib/store';
+import { balance, rewardToday } from '@/lib/coins';
+import { Coin } from '@/components/Coin';
+import { DailyReward } from '@/components/DailyReward';
 import { notificationsSupported } from '@/lib/notify';
 import { activeDraft, draftMinutes, type SessionDraft } from '@/lib/draft';
 import { isDue } from '@/lib/srs';
@@ -29,7 +32,7 @@ function greeting(d = new Date()) {
 }
 
 export default function Home() {
-  const { state, words, today, streak, repairStreak, dismissBreak, wordById, setDraft } = useStore();
+  const { state, words, today, streak, repairStreak, dismissBreak, wordById, setDraft, claimReward, ready } = useStore();
   // Eski foydalanuvchi: eslatma yoqilmagan va hech so'ralmagan bo'lsa — «Har kuni eslatib turaymi?» bir marta
   const p = state.prefs;
   const askReminder = notificationsSupported && state.onboarded && !p.reminder.enabled && !p.reminderAsked && !p.reminderPrompted;
@@ -38,6 +41,16 @@ export default function Home() {
     const t = setTimeout(() => router.push('/onboarding/reminder?from=home'), 900);
     return () => clearTimeout(t);
   }, [askReminder]);
+  // Kunlik sovg'a: kuniga bir marta, ilova ochilganda (eslatma so'rovi chiqadigan bo'lsa — keyingi ochilishda)
+  const reward = rewardToday(state.coins, today);
+  const coins = balance(state.coins);
+  const [showReward, setShowReward] = useState(false);
+  const wantReward = ready && state.onboarded && !reward.claimed && !askReminder;
+  useEffect(() => {
+    if (!wantReward) return;
+    const t = setTimeout(() => setShowReward(true), 700);
+    return () => clearTimeout(t);
+  }, [wantReward]);
   // Mashg'ulot o'rtada qolgan bo'lsa — asosiy karta o'rnida «Davom ettirish»
   const draft = activeDraft(state.draft, today, state.cards, (id) => !!wordById(id));
   const mistakeCount = Object.keys(state.mistakes).filter((id) => !!wordById(id)).length;
@@ -70,18 +83,23 @@ export default function Home() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 28 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 2 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 2 }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Profil" onPress={() => router.push('/settings/profile')}>
-            <Avatar name={state.name} color={state.prefs.avatarColor} art={state.prefs.avatarArt} photo={state.prefs.avatarPhoto} size={48} />
+            <Avatar name={state.name} color={state.prefs.avatarColor} art={state.prefs.avatarArt} photo={state.prefs.avatarPhoto} size={44} />
           </Pressable>
           <View style={{ flex: 1 }}>
             <T size={14} color={colors.inkSoft} style={{ lineHeight: 18 }}>{greeting()}</T>
             <T w="extrabold" size={21} numberOfLines={1} style={{ lineHeight: 27 }}>{state.name || "Do'stim"}</T>
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel={`Streak: ${streak.current} kun`} onPress={() => router.push('/streak')}
-            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, paddingLeft: 12, paddingRight: 16, borderRadius: 22, backgroundColor: colors.surface, opacity: pressed ? 0.85 : 1 })}>
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 5, height: 44, paddingLeft: 10, paddingRight: 12, borderRadius: 22, backgroundColor: colors.surface, opacity: pressed ? 0.85 : 1 })}>
             <Image source={FLAME} {...hidden} style={{ width: 22, height: 26, opacity: streak.todayDone ? 1 : 0.45 }} />
             <T w="extrabold" size={18}>{streak.current}</T>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Tangalar: ${coins}`} onPress={() => router.push('/coins')}
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 5, height: 44, paddingLeft: 9, paddingRight: 12, borderRadius: 22, backgroundColor: colors.surface, opacity: pressed ? 0.85 : 1 })}>
+            <Coin size={21} />
+            <T w="extrabold" size={16}>{coins}</T>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="Sozlamalar" onPress={() => router.push('/settings')} hitSlop={4}
             style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1 })}>
@@ -169,6 +187,7 @@ export default function Home() {
           <Tile icon="plus" title="So'z qo'shish" sub="matn yoki rasmdan" onPress={() => router.push('/add')} />
         </View>
       </ScrollView>
+      <DailyReward visible={showReward} reward={reward} onClaim={claimReward} onClose={() => setShowReward(false)} />
     </SafeAreaView>
   );
 }

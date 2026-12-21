@@ -11,6 +11,25 @@ const run = (from: number, to: number, n = 10): [number, number][] => Array.from
 const base = { doneDays: [] as number[], repairs: [] as number[], dismissed: [] as number[], today: T };
 
 describe('streak', () => {
+  it('a freeze bought with coins covers a missed day', () => {
+    const missed = log([...run(-4, -2), [0, 6]]); // -1 qoldirilgan
+    expect(computeStreak({ ...base, log: missed }).current).toBe(1);
+    const s = computeStreak({ ...base, log: missed, bought: [T - 3] });
+    expect(s.current).toBe(4);
+    expect(s.frozen.has(T - 1)).toBe(true);
+    expect(s.freezes).toBe(0);
+  });
+
+  it('a repair paid with coins mends the break at once', () => {
+    const l = log([...run(-6, -2), [0, 6]]);
+    const free = computeStreak({ ...base, log: l });
+    expect(free.offer?.day).toBe(T - 1);
+    const s = computeStreak({ ...base, log: l, paid: [T - 1] });
+    expect(s.current).toBe(6);
+    expect(s.repaired.has(T - 1)).toBe(true);
+    expect(s.offer).toBeNull();
+  });
+
   it('counts consecutive days with at least 5 words', () => {
     const s = computeStreak({ ...base, log: log([...run(-3, -1), [0, 6]]) });
     expect(s.current).toBe(4);

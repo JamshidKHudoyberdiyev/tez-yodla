@@ -10,6 +10,7 @@ import { configureSpeech } from './speech';
 import { snapRate } from './speechRate';
 import { pickExample } from './example';
 import { migrateReminder, type ReminderPrefs } from './reminders';
+import { boughtFreezes, claim, emptyCoins, FREEZE_PRICE, paidRepairs, REPAIR_PRICE, spend, type Coins } from './coins';
 import { noteCorrect, noteMistake, type MistakeLog } from './mistakes';
 import type { SessionDraft } from './draft';
 import { EVENING_BUCKET, pushReview, retentionFactor, type ReviewEntry } from './retention';
@@ -57,6 +58,8 @@ export interface AppState {
   verbAnswers: [number, string, boolean][];
   /** Play Market'da baho so'rash (lib/rate.ts) */
   rateAsk?: RateAsk;
+  /** Tangalar: kunlik sovg'a va sarflar jurnali (lib/coins.ts) */
+  coins: Coins;
   prefs: Prefs;
 }
 
@@ -144,6 +147,7 @@ export const initialState: AppState = {
   doneDays: [],
   streakRepairs: [],
   streakDismissed: [],
+  coins: emptyCoins(),
   mistakes: {},
   reviewLog: [],
   verbs: {},
@@ -224,6 +228,11 @@ interface Store {
   /** To'xtatilgan mashg'ulot joyini saqlash (null — o'chirish) */
   setDraft: (d: SessionDraft | null) => void;
   repairStreak: (breakDay: number) => void;
+  /** Bugungi kunlik sovg'ani olish */
+  claimReward: () => void;
+  /** Tangaga: streak muzlatish / uzilgan streakni darhol qaytarish. false — tanga yetmadi */
+  buyFreeze: () => boolean;
+  buyRepair: (breakDay: number) => boolean;
   dismissBreak: (breakDay: number) => void;
   markKnown: (lemmas: string[]) => void;
   /** «Bilaman» bekor qilindi / o'rganishga qaytarildi */
@@ -306,8 +315,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const streak = useMemo(
-    () => computeStreak({ log: state.log, doneDays: state.doneDays, repairs: state.streakRepairs, dismissed: state.streakDismissed, today }),
-    [state.log, state.doneDays, state.streakRepairs, state.streakDismissed, today],
+    () => computeStreak({ log: state.log, doneDays: state.doneDays, repairs: state.streakRepairs, dismissed: state.streakDismissed, today, bought: boughtFreezes(state.coins), paid: paidRepairs(state.coins) }),
+    [state.log, state.doneDays, state.streakRepairs, state.streakDismissed, state.coins, today],
   );
 
   // Mavzu: ranglar render paytida yangilanadi, keyin butun daraxt qayta chiziladi.
@@ -416,6 +425,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setState((s) => (s.doneDays.includes(today) ? s : { ...s, doneDays: [...s.doneDays.slice(-120), today] })),
     repairStreak: (day) =>
       setState((s) => withEvent({ ...s, streakRepairs: [...s.streakRepairs, day] }, 'streak_repair_started', { day })),
+    claimReward: () =>
+      setState((s) => {
+        const coins = claim(s.coins, today);
+        return coins === s.coins ? s : withEvent({ ...s, coins }, 'coins_claimed', { k: coins.claims[coins.claims.length - 1].k });
+      }),
+    buyFreeze: () => {
+      const next = spend(state.coins, { id: `${today}-f-${Date.now()}`, d: today, what: 'freeze', a: FREEZE_PRICE });
+      if (!next) return false;
+      setState((s) => withEvent({ ...s, coins: next }, 'coins_spent', { what: 'freeze' }));
+      return true;
+    },
+    buyRepair: (day) => {
+      const next = spend(state.coins, { id: `${today}-r-${day}`, d: today, what: 'repair', a: REPAIR_PRICE, target: day });
+      if (!next) return false;
+      setState((s) => withEvent({ ...s, coins: next }, 'coins_spent', { what: 'repair' }));
+      return true;
+    },
     dismissBreak: (day) =>
       setState((s) => withEvent({ ...s, streakDismissed: [...s.streakDismissed, day] }, 'streak_restarted', { day })),
     markKnown: (lemmas) =>
