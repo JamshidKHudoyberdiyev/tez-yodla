@@ -96,6 +96,10 @@ export interface Prefs {
   reminderAsked: boolean;
   /** «Har kuni eslatib turaymi?» ekrani ko'rsatilganmi (yangilarga natijadan keyin, eskilarga bir marta ochilganda) */
   reminderPrompted: boolean;
+  /** 3 kunlik streakda eslatma bir marta yana taklif qilinganmi */
+  reminderStreakAsked: boolean;
+  /** «Eslatma o'chiq» kartasi shu kungacha yashirilgan (kun raqami) */
+  reminderCardHidden: number;
   /** O'yinlar rekordlari */
   gameBest: Record<string, number>;
   /** Mavzu: yorug' (default), tungi yoki telefon sozlamasiga qarab */
@@ -107,6 +111,8 @@ export const defaultPrefs: Prefs = {
   reminder: { enabled: false, times: [{ h: 20, m: 0 }], evening: true },
   reminderAsked: false,
   reminderPrompted: false,
+  reminderStreakAsked: false,
+  reminderCardHidden: 0,
   gameBest: {},
   theme: 'light',
   testOptions: 4,

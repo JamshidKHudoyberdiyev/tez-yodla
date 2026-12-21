@@ -842,7 +842,7 @@ function SessionBody({ askExit }: { askExit: (k: ExitKind, where?: string) => vo
           <T size={14} color={colors.onForestSoft} style={{ textAlign: 'center' }}>Uxlashdan oldin bugungi so'zlarni bir ko'rib chiqsangiz, ular yanada mustahkam o'rnashadi.</T>
         </View>
       ) : null}
-      {notificationsSupported && !state.prefs.reminderAsked && !state.prefs.reminder.enabled ? <ReminderAsk />
+      {notificationsSupported && !state.prefs.reminder.enabled && (!state.prefs.reminderAsked || (after.current >= 3 && !state.prefs.reminderStreakAsked)) ? <ReminderAsk streak={after.current} />
         : counted && Platform.OS !== 'ios' && askRate.current ? <RateAsk /> : null}
       <GardenGrowth grown={grown.current} planted={t.learned} />
       <View style={{ flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 20, paddingVertical: 12 }}>
@@ -861,23 +861,28 @@ function SessionBody({ askExit }: { askExit: (k: ExitKind, where?: string) => vo
   );
 }
 
-/** Birinchi mashg'ulotdan keyin bir marta: kunlik eslatmani yoqishni taklif qiladi (ruxsat shu yerda so'raladi). */
-function ReminderAsk() {
+/**
+ * Mashg'ulot oxirida eslatmani taklif qiladi (ruxsat shu yerda so'raladi): birinchi mashg'ulotdan keyin bir marta
+ * va streak 3 kunga yetganda yana bir marta («yo'qolmasligi uchun»). Jami — ko'pi bilan 3 marta (natija ekrani bilan).
+ */
+function ReminderAsk({ streak }: { streak: number }) {
   const { state, setPrefs } = useStore();
   const [time, setTime] = useState({ h: 20, m: 0 });
   const [busy, setBusy] = useState(false);
   const enable = async () => {
     setBusy(true);
     const ok = await requestPermission();
-    setPrefs({ reminderAsked: true, reminder: { ...state.prefs.reminder, enabled: ok, times: [{ h: time.h, m: time.m }] } });
+    setPrefs({ reminderAsked: true, ...(byStreak ? { reminderStreakAsked: true } : {}), reminder: { ...state.prefs.reminder, enabled: ok, times: [{ h: time.h, m: time.m }] } });
   };
+  // Streak 3+ bo'lsa — streakni saqlash haqida so'raymiz
+  const byStreak = streak >= 3;
   return (
     <View style={{ backgroundColor: colors.surface, borderRadius: 24, padding: 16, gap: 12, borderWidth: 2, borderColor: colors.limeSoft }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: colors.limeSoft, alignItems: 'center', justifyContent: 'center' }}><Feather name="bell" size={23} color={colors.forestText} /></View>
         <View style={{ flex: 1 }}>
-          <T w="extrabold" size={16}>Ertaga eslatib qo'yaymi?</T>
-          <T size={13} color={colors.muted} style={{ lineHeight: 18 }}>Takrorlash vaqti kelganda so'zlari bilan xabar beraman. Kuniga ko'pi bilan 2 ta.</T>
+          <T w="extrabold" size={16}>{byStreak ? `${streak} kunlik streak! Yo'qolmasin` : "Ertaga eslatib qo'yaymi?"}</T>
+          <T size={13} color={colors.muted} style={{ lineHeight: 18 }}>{byStreak ? 'Har kuni eslatib turaman — streak uzilmaydi. Mashq qilgan kuningiz xabar kelmaydi.' : "Takrorlash vaqti kelganda so'zlari bilan xabar beraman. Kuniga ko'pi bilan 2 ta."}</T>
         </View>
       </View>
       <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -893,7 +898,7 @@ function ReminderAsk() {
         })}
       </View>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Button title="Keyinroq" variant="ghost" small style={{ flex: 1 }} onPress={() => setPrefs({ reminderAsked: true })} />
+        <Button title="Keyinroq" variant="ghost" small style={{ flex: 1 }} onPress={() => setPrefs({ reminderAsked: true, ...(byStreak ? { reminderStreakAsked: true } : {}) })} />
         <Button title="Eslatmani yoqish" small style={{ flex: 1.6 }} disabled={busy} onPress={enable} />
       </View>
     </View>

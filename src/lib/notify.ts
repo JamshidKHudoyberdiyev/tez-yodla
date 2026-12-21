@@ -4,7 +4,9 @@ import type { PlannedNotification } from './reminders';
 
 /** Telefon bildirishnomalari: ruxsat, kanal va rejalashtirish. Vebda — hech narsa qilmaydi. */
 export const notificationsSupported = Platform.OS !== 'web';
-const CHANNEL = 'reminders';
+/** v2: muhim (ovoz + ekran tepasida chiqadi). Android kanal muhimligini keyin o'zgartirib bo'lmaydi — shuning uchun yangi kanal. */
+const CHANNEL = 'reminders-v2';
+const OLD_CHANNELS = ['reminders'];
 
 let handlerSet = false;
 export function initNotifications() {
@@ -24,9 +26,12 @@ async function ensureChannel() {
   await Notifications.setNotificationChannelAsync(CHANNEL, {
     name: 'Kunlik eslatma',
     description: "So'zlarni takrorlash vaqti kelganda eslatadi",
-    importance: Notifications.AndroidImportance.DEFAULT,
+    importance: Notifications.AndroidImportance.HIGH,
+    sound: 'default',
+    vibrationPattern: [0, 250, 150, 250],
     lightColor: '#B6E44E',
   });
+  for (const id of OLD_CHANNELS) await Notifications.deleteNotificationChannelAsync(id).catch(() => {});
 }
 
 export type Permission = 'granted' | 'denied' | 'undetermined' | 'unsupported';
