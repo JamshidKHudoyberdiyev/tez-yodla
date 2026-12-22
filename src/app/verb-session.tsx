@@ -11,14 +11,15 @@ import { StreakResult } from '@/components/StreakResult';
 import { MILESTONES, type StreakInfo } from '@/lib/streak';
 import { Button, Group, RoundIconButton, Screen, SectionLabel, T } from '@/components/ui';
 import { FormsLine } from '@/components/VerbParts';
+import { PrepFillStep, PrepLearnStep, PrepPickStep, PrepSceneStep } from '@/components/PrepSteps';
 import { FillStep, LearnStep, PairStep, ParticleStep, PastStep, RecallStep, WriteStep } from '@/components/VerbSteps';
 import { GROUP_SIZE, isDue } from '@/lib/srs';
 import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
-import { pairOf, TOPICS, verbByBase, verbsOf, verbStatus, type TopicId, type Verb } from '@/lib/verbs';
+import { pairOf, sceneOf, TOPICS, verbByBase, verbsOf, verbStatus, type TopicId, type Verb } from '@/lib/verbs';
 
 type Mode = 'learn' | 'review' | 'hard' | 'practice';
-type Step = 'learn' | 'past' | 'fill' | 'pair' | 'write' | 'particle' | 'recall';
+type Step = 'learn' | 'past' | 'fill' | 'pair' | 'write' | 'particle' | 'recall' | 'scene' | 'pick' | 'pfill';
 
 /**
  * Noto'g'ri fe'llar / sifat darajalari mashg'uloti (fe'l yoki sifat — elementning o'zidan aniqlanadi).
@@ -41,7 +42,7 @@ export default function VerbSession() {
       if (v) return [v, ...verbsOf(v.group).filter((x) => x !== v && isNew(x)).slice(0, GROUP_SIZE - 1)];
       return p.group ? verbsOf(p.group as Verb['group']).filter(isNew).slice(0, GROUP_SIZE) : [];
     }
-    const tp: TopicId = p.t === 'adj' || p.t === 'pv' ? p.t : 'verbs';
+    const tp: TopicId = p.t === 'adj' || p.t === 'pv' || p.t === 'pr' ? p.t : 'verbs';
     if (mode === 'review') {
       return Object.values(state.verbs).filter((c) => isDue(c, today) && (!p.t || verbByBase(c.wordId)?.topic === tp)).sort((a, b) => a.due - b.due).map((c) => byBase(c.wordId)).filter((v): v is Verb => !!v).slice(0, 10);
     }
@@ -50,6 +51,8 @@ export default function VerbSession() {
   });
 
   const steps = useMemo<Step[]>(() => {
+    // Predloglar: tanishish → rasm → so'z (joy) → so'z → rasm (joy) → gapda tanlash
+    if (verbs[0]?.topic === 'pr') return [...(mode === 'learn' ? (['learn', 'scene', 'pick'] as Step[]) : (['scene'] as Step[])), 'pfill'];
     // Phrasal verbs: tanishish → kichik so'zni tanlash → gaplar → tarjimadan yozish
     if (verbs[0]?.topic === 'pv') return [...(mode === 'learn' ? (['learn'] as Step[]) : []), 'particle', 'fill', 'recall'];
     const pair = verbs.some((v) => pairOf(v));
@@ -70,7 +73,7 @@ export default function VerbSession() {
   const [run, setRun] = useState(0);
 
   const step = steps[stepIdx];
-  const itemsFor = (s: Step, kn = known) => verbs.filter((v) => (s === 'learn' || !kn.includes(v.key)) && (s !== 'pair' || pairOf(v)));
+  const itemsFor = (s: Step, kn = known) => verbs.filter((v) => (s === 'learn' || !kn.includes(v.key)) && (s !== 'pair' || pairOf(v)) && ((s !== 'scene' && s !== 'pick') || !!sceneOf(v)));
   const items = step ? itemsFor(step) : [];
   const verb = items[item];
 
@@ -149,6 +152,7 @@ export default function VerbSession() {
       if (ok) setRetryOk([...retryOk, rv.key]);
       if (retryIdx + 1 < list.length) setRetryIdx(retryIdx + 1); else setDone(true);
     };
+    if (rv.topic === 'pr') return <PrepFillStep key={`retry-${rv.key}`} verb={rv} header={rHeader} onDone={retryDone} pick={1} />;
     return rv.topic === 'pv'
       ? <RecallStep key={`retry-${rv.key}`} verb={rv} header={rHeader} onDone={retryDone} />
       : <WriteStep key={`retry-${rv.key}`} verb={rv} header={rHeader} onDone={retryDone} />;
@@ -160,6 +164,13 @@ export default function VerbSession() {
   const headerC = comboChip ? <View style={{ gap: 10 }}>{hdr}{comboChip}</View> : hdr;
 
   const key = `${step}-${verb.key}`;
+  if (verb.topic === 'pr') {
+    if (step === 'learn') return <PrepLearnStep key={key} verb={verb} header={headerC}
+      onKnown={() => { const kn = [...known, verb.key]; setKnown(kn); next(kn); }} onNext={() => next()} />;
+    if (step === 'scene') return <PrepSceneStep key={key} verb={verb} header={headerC} onDone={answered} />;
+    if (step === 'pick') return <PrepPickStep key={key} verb={verb} header={headerC} onDone={answered} />;
+    return <PrepFillStep key={key} verb={verb} header={headerC} onDone={answered} pick={mode === 'learn' ? 0 : 1} />;
+  }
   if (step === 'learn') {
     return <LearnStep key={key} verb={verb} header={headerC}
       onKnown={() => { const kn = [...known, verb.key]; setKnown(kn); next(kn); }} onNext={() => next()} />;

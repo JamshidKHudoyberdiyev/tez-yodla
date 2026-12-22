@@ -22,10 +22,10 @@ const EXAMPLES: Record<TopicId, [string, string]> = {
   verbs: ['buy · bought', 'buy · bought · bought'],
   adj: ['big · bigger', 'big · bigger · biggest'],
   pv: ['get up · give up', 'get up · give up · turn off'],
+  pr: ['in · on · at', 'in · on · under · next to'],
 };
 
 export const SOON_TOPICS: { title: string; example: string }[] = [
-  { title: 'Predloglar', example: 'at · on · in' },
   { title: "Noto'g'ri ko'plik", example: 'child · children' },
   { title: 'Artikllar', example: 'a · an · the' },
 ];

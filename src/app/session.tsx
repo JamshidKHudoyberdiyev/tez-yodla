@@ -22,7 +22,8 @@ import { capReviews, EXTRA_NEW, interleave, splitParts, spreadBy, todayPlan } fr
 import { clozeOf, clozeParts, exampleHasWord } from '@/lib/text';
 import { speak, speakSequence, stopSpeech } from '@/lib/speech';
 import { Grade, gradeCard, gradeTyped, isDue, reviewModeFor, ReviewMode, type Card as CardT } from '@/lib/srs';
-import { pairOf, verbByBase } from '@/lib/verbs';
+import { pairOf, sceneOf, verbByBase } from '@/lib/verbs';
+import { PrepFillStep, PrepSceneStep } from '@/components/PrepSteps';
 import { FillStep as VerbFill, PairStep as VerbPair, ParticleStep as VerbParticle, RecallStep as VerbRecall, WriteStep as VerbWrite } from '@/components/VerbSteps';
 import { retentionFactor } from '@/lib/retention';
 import { useStore } from '@/lib/store';
@@ -696,6 +697,11 @@ function SessionBody({ askExit }: { askExit: (k: ExitKind, where?: string) => vo
         advance();
       };
       const k = card.wordId + reviewIdx;
+      if (verb.topic === 'pr') {
+        // Predlog: yangi va rasmli bo'lsa — «Irbis qayerda?», keyin — gapda tanlash
+        if (card.stage === 0 && sceneOf(verb)) return <PrepSceneStep key={k} verb={verb} header={vHeader} onDone={done} />;
+        return <PrepFillStep key={k} verb={verb} header={vHeader} prefix="Predlog · " pick={card.stage} onDone={done} />;
+      }
       if (verb.topic === 'pv') {
         // Ibora: yangi — tanlash, keyin gaplar, mustahkamrog'i — tarjimadan yozish
         if (card.stage >= 2) return <VerbRecall key={k} verb={verb} header={vHeader} prefix="IBORA · " onDone={done} />;

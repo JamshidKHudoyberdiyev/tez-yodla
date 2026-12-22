@@ -1,6 +1,7 @@
 import { ADJ_EXAMPLES, ADJECTIVES, type AdjGroupId } from '../data/adjectives';
 import { IRREGULAR } from '../data/irregular';
 import { PHRASAL, PV_EXAMPLES, type PvGroupId } from '../data/phrasal';
+import { PR_EXAMPLES, PREPS, type PrGroupId, type PrScene } from '../data/prepositions';
 import { VERB_EXAMPLES } from '../data/verbExamples';
 import { isDue, normalize, type Card } from './srs';
 
@@ -9,8 +10,8 @@ import { isDue, normalize, type Card } from './srs';
  * Ikkalasi bir xil tuzilishda: guruhlar, 3 ta gap, mashq, takrorlash. Fe'l kaliti — asos («buy»), sifatniki — «adj:good».
  */
 
-export type TopicId = 'verbs' | 'adj' | 'pv';
-export type GroupId = 'aaa' | 'ought' | 'aba' | 'td' | 'abb' | 'abc' | 'n' | AdjGroupId | PvGroupId;
+export type TopicId = 'verbs' | 'adj' | 'pv' | 'pr';
+export type GroupId = 'aaa' | 'ought' | 'aba' | 'td' | 'abb' | 'abc' | 'n' | AdjGroupId | PvGroupId | PrGroupId;
 export type Letter = 'A' | 'B' | 'C';
 
 export interface Verb {
@@ -72,6 +73,14 @@ export const PV_GROUPS: VerbGroup[] = [
   { id: 'pv-x', topic: 'pv', sample: 'look for', badge: 'for…', title: 'for, after, back…', rule: "Kichik so'z ma'noni butunlay o'zgartiradi: look for — qidirmoq, look after — qaramoq." },
 ];
 
+/** Predloglar: ma'nosi bo'yicha guruhlar */
+export const PR_GROUPS: VerbGroup[] = [
+  { id: 'pr-place', topic: 'pr', sample: 'in', badge: 'in', title: 'Joy — qayerda?', rule: "Narsa qayerda turibdi: ichida, ustida, ostida, yonida. O'zbekchada bu qo'shimcha (-da) yoki so'z oxirida (ustida), inglizchada — oldinda: on the table." },
+  { id: 'pr-move', topic: 'pr', sample: 'into', badge: 'into', title: 'Harakat — qayerga?', rule: "Qayerga yoki qayerdan harakat: ichiga, ustiga, orqali, bo'ylab. Joyida tursa — in / on, harakat bo'lsa — into / onto." },
+  { id: 'pr-time', topic: 'pr', sample: 'at-t', badge: 'at', title: 'Vaqt — qachon?', rule: "Kichik vaqtdan kattasiga: at — soat (at 7), on — kun (on Monday), in — oy, yil, fasl (in May)." },
+  { id: 'pr-other', topic: 'pr', sample: 'with', badge: 'with', title: 'Boshqalar', rule: "Bilan, -siz, haqida, uchun: with, without, about, for. Har birini gap ichida yodlang." },
+];
+
 /** «learnt/learned» → «learnt» */
 export const first = (form: string) => form.split('/')[0];
 
@@ -92,14 +101,21 @@ export function groupOf(base: string, past: string, part: string): GroupId {
 export const VERBS: Verb[] = IRREGULAR.map(([base, past, part, uz]) => ({ key: base, topic: 'verbs', base, past, part, uz, group: groupOf(base, past, part) }));
 export const ADJS: Verb[] = ADJECTIVES.map(([base, past, part, uz, group]) => ({ key: 'adj:' + base, topic: 'adj', base, past, part, uz, group }));
 export const PVS: Verb[] = PHRASAL.map(([base, past, part, uz, , group]) => ({ key: 'pv:' + base, topic: 'pv', base, past, part, uz, group }));
+/** Predlog: key «pr:in», base — ko'rinadigan predlog («in»), past/part — bo'sh */
+export const PRS: Verb[] = PREPS.map(([id, base, uz, group]) => ({ key: 'pr:' + id, topic: 'pr', base, past: '', part: '', uz, group }));
+const PR_INFO = new Map(PREPS.map(([id, , , , note, wrong, scene]) => [id, { note, wrong, scene }]));
+/** «pr:at-t» → «at-t» (misollar va rasm kaliti) */
+export const prId = (v: Verb) => v.key.slice(3);
+/** Predlog qoidasi (bir gap), chalg'ituvchilari va rasmi */
+export const prInfo = (v: Verb) => PR_INFO.get(prId(v)) ?? { note: '', wrong: ['in', 'on', 'at'] as [string, string, string], scene: undefined as PrScene | undefined };
 const PV_LIT = new Map(PHRASAL.map(([base, , , , lit]) => [base, lit]));
 /** «give up» → «bermoq + yuqoriga» (so'zma-so'z — ataylab noto'g'ri) */
 export const literalOf = (v: Verb) => (v.topic === 'pv' ? PV_LIT.get(v.base) ?? '' : '');
-const ALL = [...VERBS, ...ADJS, ...PVS];
+const ALL = [...VERBS, ...ADJS, ...PVS, ...PRS];
 const BY_KEY = new Map(ALL.map((v) => [v.key, v]));
 /** Kalit bo'yicha (fe'l: «buy», sifat: «adj:good», ibora: «pv:give up») */
 export const verbByBase = (key: string) => BY_KEY.get(key);
-export const groupById = (id: string) => [...GROUPS, ...ADJ_GROUPS, ...PV_GROUPS].find((g) => g.id === id);
+export const groupById = (id: string) => [...GROUPS, ...ADJ_GROUPS, ...PV_GROUPS, ...PR_GROUPS].find((g) => g.id === id);
 export const verbsOf = (id: GroupId) => ALL.filter((v) => v.group === id);
 
 export const FORM_LABELS = ['HOZIR', "O'TGAN", 'III SHAKL'] as const;
@@ -142,6 +158,11 @@ export const TOPICS: Record<TopicId, Topic> = {
     newLabel: 'YANGI IBORA', pastStep: "O'tgan shakl", pastPrompt: "O'TGAN SHAKLINI YOZING", writePrompt: 'IBORANI YOZING',
     pairStep: 'Tanlash', pairPrompt: 'QAYSI BIRI MOS?', search: 'Ibora yoki tarjima qidiring', plural: 'Iboralar',
   },
+  pr: {
+    id: 'pr', title: 'Predloglar', unit: 'predlog', labels: FORM_LABELS, items: PRS, groups: PR_GROUPS,
+    newLabel: 'YANGI PREDLOG', pastStep: 'Tanlash', pastPrompt: "BO'SH JOYNI TO'LDIRING", writePrompt: "BO'SH JOYNI TO'LDIRING",
+    pairStep: 'Tanlash', pairPrompt: "BO'SH JOYNI TO'LDIRING", search: 'Predlog yoki tarjima qidiring', plural: 'Predloglar',
+  },
 };
 export const topicOf = (v: Verb) => TOPICS[v.topic];
 
@@ -158,7 +179,7 @@ export interface VerbSentence {
 
 /** 3 ta misol gapi: fe'lda hozirgi / o'tgan / III shakl, sifatda oddiy / qiyosiy / orttirma */
 export function sentencesOf(v: Verb): VerbSentence[] {
-  const ex = v.topic === 'adj' ? ADJ_EXAMPLES[v.base] : v.topic === 'pv' ? PV_EXAMPLES[v.base] : VERB_EXAMPLES[v.base];
+  const ex = v.topic === 'adj' ? ADJ_EXAMPLES[v.base] : v.topic === 'pv' ? PV_EXAMPLES[v.base] : v.topic === 'pr' ? PR_EXAMPLES[prId(v)] : VERB_EXAMPLES[v.base];
   if (!ex) return [];
   return ex.map(([en, uz], i) => {
     const m = /^(.*?)\*(.+?)\*(.*)$/.exec(en);
@@ -226,7 +247,7 @@ export interface VerbPair {
 
 /** «Juftlik» mashqi: o'tgan shakl va unga o'xshash shakl (drank/drunk, bought/brought). Yo'q bo'lsa — null. */
 export function pairOf(v: Verb): VerbPair | null {
-  if (v.topic === 'pv') return null;
+  if (v.topic === 'pv' || v.topic === 'pr') return null;
   const s = sentencesOf(v)[1];
   if (!s) return null;
   if (v.topic === 'adj') {
@@ -254,6 +275,7 @@ export function chipsOf(v: Verb): string[] {
     for (const w of adjWrong(v)) if (!chips.includes(w)) chips.push(w);
     return chips;
   }
+  if (v.topic === 'pr') return chips;
   if (v.topic === 'pv') {
     // Xuddi shu fe'l, lekin boshqa kichik so'z bilan: «gave up» o'rniga «gave out»
     const [verbPart] = splitPhrase(first(v.past), v);
@@ -410,6 +432,10 @@ export function uzDegrees(v: Verb): [string, string, string] {
 export function whyOf(v: Verb): { badge: string; title: string; rule: string; examples: string[] } {
   const g = groupById(v.group)!;
   const others = verbsOf(v.group).filter((x) => x.key !== v.key);
+  if (v.topic === 'pr') {
+    const note = prInfo(v).note;
+    return { badge: v.base, title: `${v.base} — ${v.uz}`, rule: note || g.rule, examples: [] };
+  }
   const examples = v.topic === 'pv'
     ? others.slice(0, 2).map((x) => `${x.base} — ${x.uz.split(/[,;]/)[0]}`)
     : v.topic === 'adj'
@@ -463,3 +489,42 @@ export function particleTask(v: Verb, form: 0 | 1 | 2 = 1): ParticleTask | null 
 
 /** Iborani yozib eslash: «give up» (katta-kichik harf, ortiqcha bo'shliq hisobga olinmaydi) */
 export const phraseOk = (v: Verb, typed: string) => !!normalize(typed) && normalize(typed) === normalize(v.base);
+
+// ——— Predloglar ———
+
+/** Predloglarning rasmli to'plami (rasm → so'z va so'z → rasm mashqlari uchun) */
+export const PR_SCENES = PRS.filter((v) => prInfo(v).scene);
+export const sceneOf = (v: Verb) => prInfo(v).scene;
+
+export interface PrepTask {
+  sentence: VerbSentence;
+  answer: string;
+  options: string[];
+}
+
+/**
+ * «Bo'sh joyni to'ldiring»: 2- yoki 3-gap (1-gap — tanishish/rasm gapi), javob + 3 ta chalg'ituvchi.
+ * Chalg'ituvchilar ma'lumotda qo'lda tanlangan: shu gaplarga aniq mos kelmaydi.
+ */
+export function prepTask(v: Verb, pick = 1): PrepTask | null {
+  const all = sentencesOf(v);
+  const s = all.length > 1 ? all[1 + (pick % (all.length - 1))] : all[0];
+  if (!s) return null;
+  return { sentence: s, answer: s.word, options: [s.word, ...prInfo(v).wrong.filter((w) => w !== s.word)].slice(0, 4) };
+}
+
+/** Rasm → so'z: rasmdagi predlog + boshqa rasmli predloglardan 3 tasi */
+export function sceneChoices(v: Verb, n = 3): string[] {
+  const others = PR_SCENES.filter((x) => x.key !== v.key).map((x) => x.base);
+  const out: string[] = [];
+  for (const o of others.sort(() => Math.random() - 0.5)) if (!out.includes(o) && o !== v.base && out.length < n) out.push(o);
+  return out;
+}
+
+/** So'z → rasm: o'zi + 3 ta boshqa rasmli predlog */
+export function scenePicks(v: Verb, n = 3): Verb[] {
+  return PR_SCENES.filter((x) => x.key !== v.key).sort(() => Math.random() - 0.5).slice(0, n);
+}
+
+/** Vaqt predloglari (at / on / in) — xatoda «kichikdan kattaga» jadvali ko'rsatiladi */
+export const isTimeTriad = (v: Verb) => ['pr:at-t', 'pr:on-t', 'pr:in-t'].includes(v.key);

@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { BackHeader, Button, Screen, SectionLabel, T } from '@/components/ui';
+import { PrepCard } from '@/components/PrepSteps';
 import { VerbExamples, VerbHead } from '@/components/VerbParts';
 import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
@@ -25,7 +26,7 @@ export default function VerbPage() {
         onPress={() => router.push({ pathname: '/verb-session', params: isNew ? { mode: 'learn', verb: verb.key } : { mode: 'practice', list: verb.key } })} />
     }>
       <BackHeader />
-      <VerbHead verb={verb} />
+      {verb.topic === 'pr' ? <PrepCard verb={verb} /> : <VerbHead verb={verb} />}
       <SectionLabel>Misollar</SectionLabel>
       <VerbExamples verb={verb} />
     </Screen>

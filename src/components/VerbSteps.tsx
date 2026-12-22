@@ -18,7 +18,7 @@ export function useStopOnLeave() {
 }
 
 /** Natija paneli sarlavhasi */
-function Verdict({ ok, sub }: { ok: boolean; sub?: ReactNode }) {
+export function Verdict({ ok, sub }: { ok: boolean; sub?: ReactNode }) {
   return (
     <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: ok ? colors.forest : colors.wrong, alignItems: 'center', justifyContent: 'center' }}>
@@ -44,7 +44,7 @@ function resultFooter(result: boolean | null, sub: ReactNode, onNext: () => void
   );
 }
 
-const sheet = (r: boolean | null) => (r === null ? {} : { sheet: r ? colors.limeSoft : colors.wrongSoft, sheetBorder: r ? colors.lime : colors.wrong });
+export const sheet = (r: boolean | null) => (r === null ? {} : { sheet: r ? colors.limeSoft : colors.wrongSoft, sheetBorder: r ? colors.lime : colors.wrong });
 
 function Label({ children }: { children: string }) {
   return <T w="bold" size={13.5} color={colors.muted}>{sentenceCase(children)}</T>;

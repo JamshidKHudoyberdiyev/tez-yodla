@@ -18,7 +18,7 @@ import { WidgetPromo } from '@/components/WidgetPromo';
 import { notificationsSupported } from '@/lib/notify';
 import { activeDraft, draftMinutes, type SessionDraft } from '@/lib/draft';
 import { isDue } from '@/lib/srs';
-import { ADJS, PVS, VERBS, verbByBase } from '@/lib/verbs';
+import { ADJS, PRS, PVS, VERBS, verbByBase } from '@/lib/verbs';
 import { colors } from '@/lib/theme';
 
 const HERO_BG = require('../../../assets/home/hero-bg.webp');
@@ -81,6 +81,7 @@ export default function Home() {
   const verbsStarted = VERBS.filter((v) => state.verbs[v.key]).length;
   const adjStarted = ADJS.filter((v) => state.verbs[v.key]).length;
   const pvStarted = PVS.filter((v) => state.verbs[v.key]).length;
+  const prStarted = PRS.filter((v) => state.verbs[v.key]).length;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
@@ -187,6 +188,8 @@ export default function Home() {
             onPress={() => router.push({ pathname: '/verbs', params: { t: 'adj' } })} />
           <Tile icon="layers" title="Phrasal verbs" sub={pvStarted ? `${pvStarted} / ${PVS.length}` : 'get up · give up'} badge={pvStarted ? undefined : 'Yangi'}
             onPress={() => router.push({ pathname: '/verbs', params: { t: 'pv' } })} />
+          <Tile icon="map-pin" title="Predloglar" sub={prStarted ? `${prStarted} / ${PRS.length}` : 'in · on · at'} badge={prStarted ? undefined : 'Yangi'}
+            onPress={() => router.push({ pathname: '/verbs', params: { t: 'pr' } })} />
           {mistakeCount ? <Tile icon="alert-circle" tone="peach" title="Xatolarim" sub={`${mistakeCount} ta so'z`} onPress={() => router.push('/mistakes')} /> : null}
           <Tile mdi="gamepad-variant-outline" title="O'yinlar" sub="So'zlar bilan o'ynang" onPress={() => router.push('/games')} />
           <Tile icon="plus" title="So'z qo'shish" sub="matn yoki rasmdan" onPress={() => router.push('/add')} />

@@ -2,6 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import { Pressable, View } from 'react-native';
 import { FlameArt, Ring } from '@/components/Art';
 import { Button, T, type IconName } from '@/components/ui';
+import { Mascot } from '@/components/Mascot';
 import { colors } from '@/lib/theme';
 import type { TopicTask, VerbStats } from '@/lib/verbs';
 
@@ -10,12 +11,13 @@ import type { TopicTask, VerbStats } from '@/lib/verbs';
  *   TopicHero — yashil karta: halqa (o'rganildi / jami), qolgani, bu hafta, holatlar;
  *   TodayCard — «Bugungi vazifa»: 1–3 ta band, bajarilgani chiziladi, tugma navbatdagisini boshlaydi.
  */
-export function TopicHero({ total, unit, st }: { total: number; unit: string; st: VerbStats }) {
+export function TopicHero({ total, unit, st, mascot }: { total: number; unit: string; st: VerbStats; /** Irbis o'ng chetda (predloglar) */ mascot?: boolean }) {
   const left = total - st.started;
   return (
     <View accessible accessibilityLabel={`${st.started} ta ${unit} o'rganildi, jami ${total}, ${left} tasi qoldi. Mustahkam ${st.strong}, takrorlashda ${st.growing}, qiyin ${st.hard}`}
       style={{ backgroundColor: colors.forest, borderRadius: 28, padding: 18, gap: 16, overflow: 'hidden' }}>
       <View style={{ position: 'absolute', right: -40, top: -50, width: 180, height: 180, borderRadius: 90, backgroundColor: 'rgba(198,245,66,0.08)' }} />
+      {mascot ? <Mascot pose="point" height={104} style={{ position: 'absolute', right: -20, bottom: -6, transform: [{ scaleX: -1 }] }} /> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
         <View style={{ width: 112, height: 112 }}>
           <Ring size={112} stroke={12} value={st.started / total} track="rgba(255,255,255,0.16)" />

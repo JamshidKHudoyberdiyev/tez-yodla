@@ -28,6 +28,7 @@ export default function Stats() {
   const vs = useMemo(() => verbStats(state.verbs, state.verbMistakes, state.verbAnswers ?? [], today), [state.verbs, state.verbMistakes, state.verbAnswers, today]);
   const as = useMemo(() => verbStats(state.verbs, state.verbMistakes, state.verbAnswers ?? [], today, 'adj'), [state.verbs, state.verbMistakes, state.verbAnswers, today]);
   const ps = useMemo(() => verbStats(state.verbs, state.verbMistakes, state.verbAnswers ?? [], today, 'pv'), [state.verbs, state.verbMistakes, state.verbAnswers, today]);
+  const prs = useMemo(() => verbStats(state.verbs, state.verbMistakes, state.verbAnswers ?? [], today, 'pr'), [state.verbs, state.verbMistakes, state.verbAnswers, today]);
   const r = useMemo(() => retention(state.reviewLog ?? [], today), [state.reviewLog, today]);
   const enough = r.n >= 10;
   const trend = enough && r.pct !== null && r.prevPct !== null ? r.pct - r.prevPct : null;
@@ -156,8 +157,8 @@ export default function Stats() {
         </Pressable>
 
         {/* Noto'g'ri fe'llar, sifat darajalari va phrasal verbs */}
-        {(['verbs', 'adj', 'pv'] as const).map((id) => (
-          <TopicCard key={id} id={id} st={id === 'verbs' ? vs : id === 'adj' ? as : ps} />
+        {(['verbs', 'adj', 'pv', 'pr'] as const).map((id) => (
+          <TopicCard key={id} id={id} st={id === 'verbs' ? vs : id === 'adj' ? as : id === 'pv' ? ps : prs} />
         ))}
 
         <Card style={{ gap: 6 }}>

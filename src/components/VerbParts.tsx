@@ -220,7 +220,7 @@ export function VerbExamples({ verb }: { verb: Verb }) {
 /** «buy · bought · bought» */
 export function FormsLine({ verb, size = 15.5 }: { verb: Verb; size?: number }) {
   const dot = <T size={size} color={colors.faint}> · </T>;
-  if (verb.topic === 'pv') return <T w="bold" size={size} numberOfLines={1}>{verb.base}</T>;
+  if (verb.topic === 'pv' || verb.topic === 'pr') return <T w="bold" size={size} numberOfLines={1}>{verb.base}</T>;
   return (
     <T w="bold" size={size} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
       {verb.base}{dot}{verb.past}{dot}{verb.part}
@@ -237,7 +237,7 @@ export function StatusDot({ status }: { status: VerbStatus }) {
 export function VerbRow({ verb, status, onPress, first: isFirst }: { verb: Verb; status: VerbStatus; onPress: () => void; first?: boolean }) {
   const st = status === 'learned' ? "o'rganildi" : status === 'learning' ? "o'rganilmoqda" : 'yangi';
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${verb.base}, ${first(verb.past)}, ${first(verb.part)} — ${verb.uz}. ${st}`} onPress={onPress}
+    <Pressable accessibilityRole="button" accessibilityLabel={`${verb.past ? `${verb.base}, ${first(verb.past)}, ${first(verb.part)}` : verb.base} — ${verb.uz}. ${st}`} onPress={onPress}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, paddingVertical: 8, paddingLeft: 16, paddingRight: 12, borderTopWidth: isFirst ? 0 : 1, borderTopColor: colors.divider, opacity: pressed ? 0.7 : 1 })}>
       <StatusDot status={status} />
       <View style={{ flex: 1, minWidth: 0 }}>

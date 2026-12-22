@@ -13,7 +13,7 @@ import { searchVerbs, topicTasks, TOPICS, verbsOf, verbStats, verbStatus, type T
 /** «Noto'g'ri fe'llar», «Sifat darajalari» (?t=adj) yoki «Phrasal verbs» (?t=pv) bo'limi: dashbord (halqa, bugungi vazifa), guruhlar | hammasi, qidiruv */
 export default function VerbsHub() {
   const { t } = useLocalSearchParams<{ t?: string }>();
-  const topic = TOPICS[(t === 'adj' || t === 'pv' ? t : 'verbs') as TopicId];
+  const topic = TOPICS[(t === 'adj' || t === 'pv' || t === 'pr' ? t : 'verbs') as TopicId];
   const ITEMS = topic.items;
   const { state, today } = useStore();
   const [q, setQ] = useState('');
@@ -76,7 +76,7 @@ export default function VerbsHub() {
         )
       ) : (
         <>
-          <TopicHero total={ITEMS.length} unit={topic.unit} st={st} />
+          <TopicHero total={ITEMS.length} unit={topic.unit} st={st} mascot={topic.id === 'pr'} />
           <TodayCard unit={topic.unit} tasks={tasks} onRun={run} onExtra={extra} />
 
           <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 4, marginHorizontal: 4 }}>
@@ -107,7 +107,7 @@ export default function VerbsHub() {
                         {done === list.length ? <Feather name="check" size={15} color={colors.forestText} accessibilityLabel="Yopilgan" />
                           : <T w="bold" size={13} color={done ? colors.ink : colors.muted}>{done}/{list.length}</T>}
                       </View>
-                      {topic.id === 'pv' ? <T size={13} color={colors.muted} numberOfLines={1}>{list.slice(0, 3).map((v) => v.base).join(' · ')}</T>
+                      {topic.id === 'pv' || topic.id === 'pr' ? <T size={13} color={colors.muted} numberOfLines={1}>{list.slice(0, topic.id === 'pr' ? 5 : 3).map((v) => v.base).join(' · ')}</T>
                         : s ? <T size={13} color={colors.muted} numberOfLines={1}>{s.base} · {s.past} · {s.part}</T> : null}
                       <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.divider, overflow: 'hidden', marginTop: 6 }}>
                         <View style={{ width: `${(done / list.length) * 100}%`, height: 6, borderRadius: 3, backgroundColor: done === list.length ? colors.forest : colors.lime }} />

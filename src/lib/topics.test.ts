@@ -9,6 +9,7 @@ describe('mavzular', () => {
     expect(verbs).toMatchObject({ id: 'verbs', started: 2, due: 1, total: 92 });
     expect(adj).toMatchObject({ id: 'adj', started: 1, due: 1, total: 53 });
     expect(topicInfos({}, 100).every((t) => t.started === 0 && t.due === 0)).toBe(true);
-    expect(SOON_TOPICS.map((s) => s.title)).toContain('Predloglar');
+    expect(SOON_TOPICS.map((s) => s.title)).not.toContain('Predloglar');
+    expect(topicInfos({}, 100).map((t) => t.id)).toContain('pr');
   });
 });
