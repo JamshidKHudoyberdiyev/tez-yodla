@@ -77,7 +77,26 @@ describe('phrasal verbs: mavzu guruhlari', () => {
       for (const [, other] of rel) expect(PVS.some((v: { base: string }) => v.base === other)).toBe(true);
     }
     const turnOn = PVS.find((v: { base: string }) => v.base === 'turn on');
-    expect(pvRelated(turnOn).map((r: { kind: string; verb: { base: string } }) => `${r.kind}:${r.verb.base}`)).toEqual(['opp:turn off', 'sim:switch on']);
+    expect(pvRelated(turnOn).map((r: { kind: string; verb: { base: string } }) => `${r.kind}:${r.verb.base}`)).toEqual(['opp:turn off', 'sim:switch on', 'diff:turn up']);
     expect(whyOf(turnOn).rule).toContain('on');
+  });
+});
+
+describe("phrasal verbs: chalg'ituvchilar to'g'ri javob bo'lib qolmaydi", () => {
+  const { PVS, particleChoices } = require('./verbs');
+  const { PV_NOT } = require('../data/phrasal');
+  it("boshqa haqiqiy ibora va qo'lda taqiqlangan so'zlar chiqmaydi", () => {
+    const bases = new Set(PVS.map((v: { base: string }) => v.base));
+    for (const v of PVS) {
+      const c: string[] = particleChoices(v, 3);
+      expect(c).toHaveLength(3);
+      const head = v.base.split(' ')[0];
+      for (const p of c) {
+        expect(bases.has(`${head} ${p}`)).toBe(false);
+        expect(PV_NOT[v.base] ?? []).not.toContain(p);
+      }
+    }
+    const turnOn = PVS.find((v: { base: string }) => v.base === 'turn on');
+    expect(particleChoices(turnOn, 3)).not.toEqual(expect.arrayContaining(['off']));
   });
 });

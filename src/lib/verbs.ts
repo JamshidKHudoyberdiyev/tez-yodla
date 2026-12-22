@@ -1,6 +1,6 @@
 import { ADJ_EXAMPLES, ADJECTIVES, type AdjGroupId } from '../data/adjectives';
 import { IRREGULAR } from '../data/irregular';
-import { PARTICLE_RULE, PHRASAL, PV_EXAMPLES, PV_REL, type PvGroupId } from '../data/phrasal';
+import { PARTICLE_RULE, PHRASAL, PV_EXAMPLES, PV_NOT, PV_REL, type PvGroupId } from '../data/phrasal';
 import { PR_EXAMPLES, PREPS, type PrGroupId, type PrScene } from '../data/prepositions';
 import { VERB_EXAMPLES } from '../data/verbExamples';
 import { isDue, normalize, type Card } from './srs';
@@ -463,6 +463,7 @@ export function splitPhrase(phrase: string, v: Verb): [string, string] {
 }
 
 const PARTICLES = ['up', 'down', 'on', 'off', 'out', 'in', 'back', 'away', 'over', 'for', 'after'];
+const PV_BASES = new Set(PHRASAL.map((r) => r[0]));
 
 /** Chalg'ituvchi kichik so'zlar: o'zinikidan boshqa, iboraning birinchi so'zi bilan to'qnashmaydigan (n tagacha) */
 export function particleChoices(v: Verb, n = 3): string[] {
@@ -471,10 +472,11 @@ export function particleChoices(v: Verb, n = 3): string[] {
   // Barqaror tartib: har ibora uchun bir xil chalg'ituvchilar (kalitdan hisoblangan siljish)
   let h = 0;
   for (const ch of v.base) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const pool = PARTICLES.filter((p) => p !== head);
-  const out: string[] = [];
-  for (let i = 0; out.length < n && i < pool.length; i++) out.push(pool[(h + i * 3) % pool.length]);
-  return [...new Set(out)].slice(0, n);
+  // Shu fe'l bilan boshqa haqiqiy ibora hosil qiladigan so'z (turn on → off, up, down) va qo'lda belgilanganlar (throw away → out) chalg'ituvchi bo'lmaydi
+  const verb = v.base.split(' ')[0];
+  const pool = PARTICLES.filter((p) => p !== head && !PV_BASES.has(`${verb} ${p}`) && !(PV_NOT[v.base] ?? []).includes(p));
+  const score = (p: string) => { let x = h; for (const ch of p) x = (x * 31 + ch.charCodeAt(0)) >>> 0; return x; };
+  return [...pool].sort((a, b) => score(a) - score(b)).slice(0, n);
 }
 
 export interface ParticleTask {
