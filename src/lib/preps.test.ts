@@ -32,15 +32,27 @@ describe('predloglar', () => {
     expect(prepTask(v, 1)!.sentence.text).not.toContain('Irbis');
   });
 
-  it('8 ta rasmli predlog; variantlar boshqa rasmlilardan', () => {
-    expect(PR_SCENES.map((v) => v.base)).toEqual(['in', 'on', 'under', 'next to', 'behind', 'in front of', 'between', 'above']);
-    const v = verbByBase('pr:in')!;
-    for (let i = 0; i < 20; i++) {
-      const c = sceneChoices(v);
-      expect(c).toHaveLength(3);
-      expect(c).not.toContain('in');
-      expect(scenePicks(v).map((x) => x.key)).not.toContain('pr:in');
+  it('23 ta rasmli predlog (joy 11, harakat 12); variantlar o\'z guruhidan, chalkash juftsiz', () => {
+    expect(PR_SCENES).toHaveLength(23);
+    expect(PR_SCENES.filter((v) => v.group === 'pr-move')).toHaveLength(12);
+    for (const v of PR_SCENES) {
+      for (let i = 0; i < 15; i++) {
+        const c = sceneChoices(v);
+        expect(c).toHaveLength(3);
+        expect(c).not.toContain(v.base);
+        expect(new Set(c).size).toBe(3);
+        const picks = scenePicks(v);
+        expect(picks).toHaveLength(3);
+        expect(picks.every((x) => x.group === v.group && x.key !== v.key)).toBe(true);
+        const all = [v.base, ...c];
+        expect(all.includes('near') && all.includes('next to')).toBe(false);
+        expect(all.includes('under') && all.includes('below')).toBe(false);
+      }
     }
+  });
+
+  it("rasmli predlogning 1-gapi — Irbis haqida", () => {
+    for (const v of PR_SCENES) expect(sentencesOf(v)[0].text).toMatch(/^Irbis /);
   });
 
   it("guruhlar: 4 ta, har biri bo'sh emas; vazifa — birinchi guruhdan 5 ta", () => {

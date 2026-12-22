@@ -513,17 +513,29 @@ export function prepTask(v: Verb, pick = 1): PrepTask | null {
   return { sentence: s, answer: s.word, options: [s.word, ...prInfo(v).wrong.filter((w) => w !== s.word)].slice(0, 4) };
 }
 
-/** Rasm → so'z: rasmdagi predlog + boshqa rasmli predloglardan 3 tasi */
+/** Rasmda bir-biridan ajratish qiyin juftlar — bitta savolda birga chiqmaydi */
+const CLASH: Record<string, string[]> = { near: ['next to'], 'next to': ['near'], under: ['below'], below: ['under'] };
+/** Shu predlog bilan bitta savolga tushishi mumkin bo'lgan rasmlilar: o'z guruhidan (joy yoki harakat), chalkash juftsiz */
+const sceneMates = (v: Verb) => PR_SCENES.filter((x) => x.key !== v.key && x.group === v.group && !(CLASH[v.base] ?? []).includes(x.base));
+
+/** Rasm → so'z: rasmdagi predlog + shu guruhdagi boshqa rasmli predloglardan 3 tasi */
 export function sceneChoices(v: Verb, n = 3): string[] {
-  const others = PR_SCENES.filter((x) => x.key !== v.key).map((x) => x.base);
   const out: string[] = [];
-  for (const o of others.sort(() => Math.random() - 0.5)) if (!out.includes(o) && o !== v.base && out.length < n) out.push(o);
+  for (const x of sceneMates(v).sort(() => Math.random() - 0.5)) {
+    if (out.length >= n) break;
+    if (!out.includes(x.base) && !out.some((o) => (CLASH[o] ?? []).includes(x.base))) out.push(x.base);
+  }
   return out;
 }
 
-/** So'z → rasm: o'zi + 3 ta boshqa rasmli predlog */
+/** So'z → rasm: o'zi + shu guruhdagi 3 ta boshqa rasmli predlog */
 export function scenePicks(v: Verb, n = 3): Verb[] {
-  return PR_SCENES.filter((x) => x.key !== v.key).sort(() => Math.random() - 0.5).slice(0, n);
+  const out: Verb[] = [];
+  for (const x of sceneMates(v).sort(() => Math.random() - 0.5)) {
+    if (out.length >= n) break;
+    if (!out.some((o) => (CLASH[o.base] ?? []).includes(x.base))) out.push(x);
+  }
+  return out;
 }
 
 /** Vaqt predloglari (at / on / in) — xatoda «kichikdan kattaga» jadvali ko'rsatiladi */

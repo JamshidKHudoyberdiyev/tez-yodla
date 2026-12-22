@@ -26,6 +26,21 @@ const SCENES: Record<PrScene, number> = {
   front: require('../../assets/preps/front.webp'),
   between: require('../../assets/preps/between.webp'),
   above: require('../../assets/preps/above.webp'),
+  below: require('../../assets/preps/below.webp'),
+  near: require('../../assets/preps/near.webp'),
+  opposite: require('../../assets/preps/opposite.webp'),
+  into: require('../../assets/preps/into.webp'),
+  outof: require('../../assets/preps/outof.webp'),
+  onto: require('../../assets/preps/onto.webp'),
+  through: require('../../assets/preps/through.webp'),
+  across: require('../../assets/preps/across.webp'),
+  along: require('../../assets/preps/along.webp'),
+  past: require('../../assets/preps/past.webp'),
+  towards: require('../../assets/preps/towards.webp'),
+  over: require('../../assets/preps/over.webp'),
+  around: require('../../assets/preps/around.webp'),
+  up: require('../../assets/preps/up.webp'),
+  down: require('../../assets/preps/down.webp'),
 };
 
 /** Irbis sahnasi (3:2). Bezak emas — lekin ma'nosi gapda bor, shuning uchun ekran o'quvchiga gap o'qiladi. */
@@ -181,7 +196,7 @@ export function PrepSceneStep({ verb, header, onDone }: { verb: Verb; header: Re
   return (
     <Screen footer={footerOf(result, verb, () => onDone(!!result))} {...sheet(result)}>
       {header}
-      <Label>Irbis qayerda?</Label>
+      <Label>{verb.group === 'pr-move' ? 'Irbis qayerga?' : 'Irbis qayerda?'}</Label>
       <View style={{ backgroundColor: colors.surface, borderRadius: 24, padding: 12, gap: 12 }}>
         <PrepScene scene={scene} />
         <T w="extrabold" size={23} style={{ lineHeight: 32, paddingHorizontal: 6 }}>{s.before}<Blank picked={picked} ok={result} size={23} />{s.after}</T>
