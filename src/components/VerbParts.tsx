@@ -4,7 +4,7 @@ import { Dimensions, Pressable, View } from 'react-native';
 import { T, type IconName } from '@/components/ui';
 import { WORDS } from '@/data/words';
 import { speakTts, speakTtsSequence } from '@/lib/speech';
-import { first, formsOf, groupById, literalOf, particleOf, sentenceCase, sentencesOf, topicOf, uzDegrees, type Letter, type Verb, type VerbGroup, type VerbStats, type VerbStatus } from '@/lib/verbs';
+import { first, formsOf, groupById, literalOf, particleOf, PV_REL_LABEL, pvRelated, sentenceCase, sentencesOf, topicOf, uzDegrees, type Letter, type Verb, type VerbGroup, type VerbStats, type VerbStatus } from '@/lib/verbs';
 import { colors } from '@/lib/theme';
 
 const IPA = new Map(WORDS.filter((w) => w.ipa).map((w) => [w.word.toLowerCase(), w.ipa as string]));
@@ -45,6 +45,13 @@ export function Formula({ letters, size = 22 }: { letters: Letter[]; size?: numb
 /** Guruh belgisi: fe'llarda A · B · C, sifatlarda qisqa yorliq («+er», «y→i») */
 export function GroupMark({ group, size = 22 }: { group: VerbGroup; size?: number }) {
   if (group.formula) return <Formula letters={group.formula} size={size} />;
+  if (group.icon) {
+    return (
+      <View style={{ width: size + 12, height: size + 12, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.limeSoft }}>
+        <Feather name={group.icon} size={Math.round(size * 0.8)} color={colors.forestText} />
+      </View>
+    );
+  }
   const strong = group.badge === '!';
   return (
     <View style={{ alignSelf: 'flex-start', minWidth: size * 1.6, height: size + 2, paddingHorizontal: 8, borderRadius: 8, alignItems: 'center', justifyContent: 'center',
@@ -121,19 +128,50 @@ export function VerbHead({ verb, label, children }: { verb: Verb; label?: string
         ) : (
           <T w="extrabold" size={fitFont(verb.base, headSize(verb.base), 140, 1, 0.7)} numberOfLines={1} style={{ flex: 1, letterSpacing: -1 }}>{verb.base}</T>
         )}
-        <Speaker texts={formsOf(verb)} size={48} label="Uchala shaklni eshitish" />
+        <Speaker texts={verb.topic === 'pv' ? [verb.base] : formsOf(verb)} size={48} label={verb.topic === 'pv' ? 'Eshitish' : 'Uchala shaklni eshitish'} />
       </View>
-      {verb.topic === 'pv' && literalOf(verb) ? null : (
+      {verb.topic === 'pv' ? <T w="bold" size={20} color={colors.forestText}>{verb.uz}</T> : null}
+      {verb.topic === 'pv' ? null : (
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
           <T w="bold" size={20} color={colors.forestText}>{verb.uz}</T>
           {ipa ? <T size={14} color={colors.muted}>{ipa}</T> : null}
         </View>
       )}
-      {verb.topic === 'pv' ? <Literal verb={verb} /> : null}
-      <View style={{ height: 1, backgroundColor: colors.divider, marginVertical: 14 }} />
-      <FormsRows verb={verb} />
-      {note ? <T size={12.5} color={colors.muted} style={{ marginTop: 10 }}>{note}</T> : null}
+      {verb.topic === 'pv' ? null : (
+        <>
+          <View style={{ height: 1, backgroundColor: colors.divider, marginVertical: 14 }} />
+          <FormsRows verb={verb} />
+          {note ? <T size={12.5} color={colors.muted} style={{ marginTop: 10 }}>{note}</T> : null}
+        </>
+      )}
       {children}
+      {verb.topic === 'pv' ? <PvRelated verb={verb} /> : null}
+    </View>
+  );
+}
+
+/** «Adashtirmang»: shu ibora, teskarisi, o'xshashi va chalkashtiriladigani — kichik so'z rangli */
+export function PvRelated({ verb }: { verb: Verb }) {
+  const rel = pvRelated(verb);
+  if (!rel.length) return null;
+  const rows = [{ label: 'bu ibora', v: verb, kind: null as null | 'opp' | 'sim' | 'diff' }, ...rel.map((r) => ({ label: PV_REL_LABEL[r.kind], v: r.verb, kind: r.kind }))];
+  return (
+    <View style={{ marginTop: 14, gap: 8 }}>
+      <T w="bold" size={13} color={colors.muted}>Adashtirmang</T>
+      <View style={{ borderRadius: 18, borderWidth: 1.5, borderColor: colors.line, overflow: 'hidden' }}>
+        {rows.map((r, i) => {
+          const [head, ...tail] = r.v.base.split(' ');
+          return (
+            <Pressable key={r.v.key} accessibilityRole="button" accessibilityLabel={`${r.label}: ${r.v.base} — ${r.v.uz}. Eshitish`} onPress={() => speakTts(r.v.base)}
+              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 8, paddingHorizontal: 14,
+                borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider, backgroundColor: i ? 'transparent' : colors.limeSoft, opacity: pressed ? 0.7 : 1 })}>
+              <T w="bold" size={12} color={colors.muted} style={{ width: 66 }}>{r.label}</T>
+              <T w="extrabold" size={16.5} numberOfLines={1} style={{ flexShrink: 0 }}>{head} <T w="extrabold" size={16.5} color={r.kind === 'opp' ? colors.wrongInk : colors.forestText}>{tail.join(' ')}</T></T>
+              <T size={13.5} color={colors.muted} numberOfLines={2} style={{ flex: 1, textAlign: 'right' }}>{r.v.uz.split(/[;]/)[0]}</T>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -170,7 +208,7 @@ export function InlineExamples({ verb }: { verb: Verb }) {
       {shown.map((s, i) => (
         <View key={i} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, backgroundColor: colors.surfaceMuted, borderRadius: 18, padding: 14 }}>
           <View style={{ flex: 1, gap: 3 }}>
-            <T w="semibold" size={12.5} color={colors.muted}>{sentenceCase(LABELS[i])}</T>
+            {verb.topic === 'pv' ? null : <T w="semibold" size={12.5} color={colors.muted}>{sentenceCase(LABELS[i])}</T>}
             <T size={16} style={{ lineHeight: 22 }}>{cueText(s.before, verb, i)}<T w="bold" size={16} color={colors.forestText}>{s.text.slice(s.before.length, s.text.length - s.after.length)}</T>{cueText(s.after, verb, i)}</T>
             <T size={13.5} color={colors.muted}>{s.uz}</T>
           </View>
@@ -206,7 +244,7 @@ export function VerbExamples({ verb }: { verb: Verb }) {
       {list.map((s, i) => (
         <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13, paddingLeft: 18, paddingRight: 14, borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider }}>
           <View style={{ flex: 1, gap: 3 }}>
-            <T w="semibold" size={12.5} color={colors.muted}>{sentenceCase(LABELS[i])}</T>
+            {verb.topic === 'pv' ? null : <T w="semibold" size={12.5} color={colors.muted}>{sentenceCase(LABELS[i])}</T>}
             <T size={15.5} style={{ lineHeight: 21 }}>{cueText(s.before, verb, i)}<T w="bold" size={15.5} color={colors.forestText}>{s.text.slice(s.before.length, s.text.length - s.after.length)}</T>{cueText(s.after, verb, i)}</T>
             <T size={13} color={colors.muted}>{s.uz}</T>
           </View>

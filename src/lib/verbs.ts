@@ -1,6 +1,6 @@
 import { ADJ_EXAMPLES, ADJECTIVES, type AdjGroupId } from '../data/adjectives';
 import { IRREGULAR } from '../data/irregular';
-import { PHRASAL, PV_EXAMPLES, type PvGroupId } from '../data/phrasal';
+import { PARTICLE_RULE, PHRASAL, PV_EXAMPLES, PV_REL, type PvGroupId } from '../data/phrasal';
 import { PR_EXAMPLES, PREPS, type PrGroupId, type PrScene } from '../data/prepositions';
 import { VERB_EXAMPLES } from '../data/verbExamples';
 import { isDue, normalize, type Card } from './srs';
@@ -39,6 +39,9 @@ export interface VerbGroup {
   badge?: string;
   /** Ro'yxatdagi namuna */
   sample: string;
+  /** Mavzu guruhlarida: belgi (Feather) va rang — yorliq o'rniga */
+  icon?: 'sun' | 'home' | 'navigation' | 'calendar' | 'heart';
+  tint?: 'amber' | 'blue' | 'lime' | 'purple' | 'peach';
 }
 
 /** Osondan qiyinga */
@@ -63,14 +66,13 @@ export const ADJ_GROUPS: VerbGroup[] = [
   { id: 'adj-more', topic: 'adj', sample: 'beautiful', badge: 'more', title: 'more / most', rule: "Uzun sifatlarda so'z o'zgarmaydi — oldiga more va most qo'yiladi." },
 ];
 
-/** Phrasal verbs: kichik so'z bo'yicha guruhlar (rule — kichik so'zning umumiy ma'nosi) */
+/** Phrasal verbs: mavzu bo'yicha guruhlar — bitta guruhda kichik so'zlar aralash */
 export const PV_GROUPS: VerbGroup[] = [
-  { id: 'pv-up', topic: 'pv', sample: 'get up', badge: 'up', title: 'up — yuqoriga, oxirigacha', rule: "up ko'pincha «yuqoriga» yoki «oxirigacha, butunlay» ma'nosini beradi." },
-  { id: 'pv-off', topic: 'pv', sample: 'turn off', badge: 'off', title: "off — o'chirish, ketish", rule: "off ko'pincha «o'chirish», «ajralish» yoki «ketish» ma'nosini beradi." },
-  { id: 'pv-on', topic: 'pv', sample: 'turn on', badge: 'on', title: 'on — yoqish, davom etish', rule: "on ko'pincha «yoqish», «kiyish» yoki «davom etish» ma'nosini beradi." },
-  { id: 'pv-out', topic: 'pv', sample: 'find out', badge: 'out', title: 'out — tashqariga, topish', rule: "out ko'pincha «tashqariga», «topib olish» yoki «tugash» ma'nosini beradi." },
-  { id: 'pv-down', topic: 'pv', sample: 'sit down', badge: 'down', title: 'down — pastga, kamaytirish', rule: "down ko'pincha «pastga» yoki «kamaytirish, to'xtatish» ma'nosini beradi." },
-  { id: 'pv-x', topic: 'pv', sample: 'look for', badge: 'for…', title: 'for, after, back…', rule: "Kichik so'z ma'noni butunlay o'zgartiradi: look for — qidirmoq, look after — qaramoq." },
+  { id: 'pv-day', topic: 'pv', sample: 'get up', icon: 'sun', tint: 'amber', title: 'Kun tartibi', rule: "Har kungi ishlar: turish, kiyinish, ko'chaga chiqish, qaytib kelish." },
+  { id: 'pv-home', topic: 'pv', sample: 'turn on', icon: 'home', tint: 'blue', title: 'Uy va texnika', rule: "Uyda va texnika bilan: yoqish, o'chirish, ovozni balandlatish, yig'ishtirish." },
+  { id: 'pv-trip', topic: 'pv', sample: 'get on', icon: 'navigation', tint: 'lime', title: "Yo'l va safar", rule: "Yo'lda: transportga chiqish va tushish, yo'lga chiqish, davom etish." },
+  { id: 'pv-work', topic: 'pv', sample: 'put off', icon: 'calendar', tint: 'purple', title: 'Reja va ish', rule: "Reja va ish: keyinga qoldirish, bekor qilish, bilib olish, hal qilish." },
+  { id: 'pv-people', topic: 'pv', sample: 'give up', icon: 'heart', tint: 'peach', title: "Odamlar va his-tuyg'ular", rule: "Odamlar va his-tuyg'ular: tinchlanish, g'amxo'rlik, voz kechish." },
 ];
 
 /** Predloglar: ma'nosi bo'yicha guruhlar */
@@ -436,9 +438,12 @@ export function whyOf(v: Verb): { badge: string; title: string; rule: string; ex
     const note = prInfo(v).note;
     return { badge: v.base, title: `${v.base} — ${v.uz}`, rule: note || g.rule, examples: [] };
   }
-  const examples = v.topic === 'pv'
-    ? others.slice(0, 2).map((x) => `${x.base} — ${x.uz.split(/[,;]/)[0]}`)
-    : v.topic === 'adj'
+  if (v.topic === 'pv') {
+    const p = particleOf(v);
+    const rel = pvRelated(v).map((r) => `${r.verb.base} — ${r.verb.uz.split(/[,;]/)[0]}`);
+    return { badge: p, title: `${v.base} — ${v.uz.split(/[;]/)[0]}`, rule: PARTICLE_RULE[p] ?? g.rule, examples: rel.slice(0, 2) };
+  }
+  const examples = v.topic === 'adj'
     ? others.slice(0, 3).map((x) => `${x.base} → ${first(x.past)}`)
     : others.slice(0, 2).map((x) => `${x.base} · ${first(x.past)} · ${first(x.part)}`);
   return { badge: g.badge ?? (g.formula ?? []).join('‑'), title: g.title, rule: g.rule, examples };
@@ -540,3 +545,10 @@ export function scenePicks(v: Verb, n = 3): Verb[] {
 
 /** Vaqt predloglari (at / on / in) — xatoda «kichikdan kattaga» jadvali ko'rsatiladi */
 export const isTimeTriad = (v: Verb) => ['pr:at-t', 'pr:on-t', 'pr:in-t'].includes(v.key);
+
+/** «Adashtirmang»: teskarisi, o'xshashi va chalkashtiriladigani (faqat ro'yxatdagilar) */
+export type PvRelKind = 'opp' | 'sim' | 'diff';
+export const PV_REL_LABEL: Record<PvRelKind, string> = { opp: 'teskarisi', sim: "o'xshashi", diff: 'farqli' };
+export function pvRelated(v: Verb): { kind: PvRelKind; verb: Verb }[] {
+  return (PV_REL[v.base] ?? []).map(([kind, base]) => ({ kind, verb: verbByBase('pv:' + base)! })).filter((r) => !!r.verb);
+}

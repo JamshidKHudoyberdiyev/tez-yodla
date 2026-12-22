@@ -10,6 +10,11 @@ import { useStore } from '@/lib/store';
 import { colors, font } from '@/lib/theme';
 import { searchVerbs, topicTasks, TOPICS, verbsOf, verbStats, verbStatus, type TopicId, type TopicTask } from '@/lib/verbs';
 
+const TINT = {
+  amber: [colors.amberSoft, colors.amber], blue: [colors.blueSoft, colors.blue], lime: [colors.limeSoft, colors.forestText],
+  purple: [colors.purpleSoft, colors.inkSoft], peach: [colors.peach, colors.error],
+} as const;
+
 /** «Noto'g'ri fe'llar», «Sifat darajalari» (?t=adj) yoki «Phrasal verbs» (?t=pv) bo'limi: dashbord (halqa, bugungi vazifa), guruhlar | hammasi, qidiruv */
 export default function VerbsHub() {
   const { t } = useLocalSearchParams<{ t?: string }>();
@@ -76,7 +81,7 @@ export default function VerbsHub() {
         )
       ) : (
         <>
-          <TopicHero total={ITEMS.length} unit={topic.unit} st={st} mascot={topic.id === 'pr'} />
+          <TopicHero total={ITEMS.length} unit={topic.unit} st={st} mascot={topic.id === 'pr' || topic.id === 'pv'} />
           <TodayCard unit={topic.unit} tasks={tasks} onRun={run} onExtra={extra} />
 
           <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 4, marginHorizontal: 4 }}>
@@ -96,11 +101,15 @@ export default function VerbsHub() {
                   <Pressable key={g.id} accessibilityRole="button" accessibilityLabel={`${g.title}: ${list.length} ta ${topic.unit}, ${done} tasi o'rganildi`}
                     onPress={() => router.push({ pathname: '/verbs/group/[id]', params: { id: g.id } })}
                     style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 76, paddingVertical: 12, paddingLeft: 14, paddingRight: 16, borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider, opacity: pressed ? 0.7 : 1 })}>
-                    {/* Ixcham guruh belgisi: «A‑B‑B», «+er»; to'liq yopilganda — to'q yashil */}
-                    <View style={{ minWidth: 52, height: 30, paddingHorizontal: 8, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
+                    {/* Mavzu guruhi: rangli belgi; boshqalarda ixcham yorliq «A‑B‑B», «+er»; to'liq yopilganda — to'q yashil */}
+                    {g.icon ? (
+                      <View style={{ width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: done === list.length ? colors.forest : TINT[g.tint ?? 'lime'][0] }}>
+                        <Feather name={g.icon} size={20} color={done === list.length ? colors.lime : TINT[g.tint ?? 'lime'][1]} />
+                      </View>
+                    ) : <View style={{ minWidth: 52, height: 30, paddingHorizontal: 8, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
                       backgroundColor: done === list.length ? colors.forest : colors.limeSoft }}>
                       <T w="extrabold" size={12.5} color={done === list.length ? colors.lime : colors.forestText}>{g.badge ?? (g.formula ?? []).join('‑')}</T>
-                    </View>
+                    </View>}
                     <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                         <T w="extrabold" size={15.5} numberOfLines={1} style={{ flex: 1 }}>{g.title}</T>

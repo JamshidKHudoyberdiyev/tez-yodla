@@ -56,3 +56,28 @@ describe('phrasal verbs', () => {
     expect(whyOf(verbByBase('pv:turn off')!).examples[0]).toMatch(/ — /);
   });
 });
+
+describe('phrasal verbs: mavzu guruhlari', () => {
+  const { PV_GROUPS, PVS, verbsOf, particleOf, pvRelated, whyOf } = require('./verbs');
+  const { PV_REL } = require('../data/phrasal');
+  it("5 ta mavzu, hammasi 54 ta, har guruhda kamida 3 xil kichik so'z", () => {
+    expect(PV_GROUPS).toHaveLength(5);
+    expect(PV_GROUPS.reduce((n: number, g: { id: string }) => n + verbsOf(g.id).length, 0)).toBe(PVS.length);
+    for (const g of PV_GROUPS) {
+      const parts = new Set(verbsOf(g.id).map(particleOf));
+      expect(parts.size).toBeGreaterThanOrEqual(3);
+    }
+  });
+  it("birinchi 5 talik ham aralash (javob oldindan bilinmaydi)", () => {
+    for (const g of PV_GROUPS) expect(new Set(verbsOf(g.id).slice(0, 5).map(particleOf)).size).toBeGreaterThanOrEqual(2);
+  });
+  it("«Adashtirmang» faqat ro'yxatdagi iboralarga ishora qiladi", () => {
+    for (const [base, rel] of Object.entries(PV_REL) as [string, [string, string][]][]) {
+      expect(PVS.some((v: { base: string }) => v.base === base)).toBe(true);
+      for (const [, other] of rel) expect(PVS.some((v: { base: string }) => v.base === other)).toBe(true);
+    }
+    const turnOn = PVS.find((v: { base: string }) => v.base === 'turn on');
+    expect(pvRelated(turnOn).map((r: { kind: string; verb: { base: string } }) => `${r.kind}:${r.verb.base}`)).toEqual(['opp:turn off', 'sim:switch on']);
+    expect(whyOf(turnOn).rule).toContain('on');
+  });
+});
