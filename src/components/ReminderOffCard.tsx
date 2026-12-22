@@ -6,12 +6,14 @@ import { getPermission, notificationsSupported, openSystemSettings, requestPermi
 import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
 
-const HIDE_DAYS = 7;
+/** Yopilsa 3 kundan keyin yana; jami 3 marta yopilsa — boshqa chiqmaydi */
+const HIDE_DAYS = 3;
+const MAX_DISMISS = 3;
 
 /**
  * Bosh sahifadagi kichik karta: eslatma o'chiq (yoki telefon ruxsati olib qo'yilgan) bo'lsa — «Yoqish».
  * Telefon ruxsat oynasini boshqa ko'rsatmasa (2 marta rad etilgan) — telefon sozlamalari ochiladi.
- * Faqat kamida bir marta so'ralgandan keyin chiqadi; yopilsa — bir haftaga yashiriladi.
+ * Faqat kamida bir marta so'ralgandan keyin chiqadi; yopilsa — 3 kunga, jami 3 marta yopilsa — butunlay.
  */
 export function ReminderOffCard() {
   const { state, today, setPrefs } = useStore();
@@ -27,7 +29,7 @@ export function ReminderOffCard() {
 
   const asked = p.reminderAsked || p.reminderPrompted;
   const off = !p.reminder.enabled || (perm !== null && perm !== 'granted');
-  if (!notificationsSupported || !state.onboarded || !asked || perm === null || !off || today < p.reminderCardHidden) return null;
+  if (!notificationsSupported || !state.onboarded || !asked || perm === null || !off || today < p.reminderCardHidden || (p.reminderCardDismissed ?? 0) >= MAX_DISMISS) return null;
 
   const times = p.reminder.times.length ? p.reminder.times : [{ h: 20, m: 0 }];
   const enable = async () => {
@@ -51,7 +53,7 @@ export function ReminderOffCard() {
         <T size={12.5} color={colors.muted}>Streak uzilmasin — har kuni eslataman</T>
       </View>
       <Button title="Yoqish" small onPress={enable} />
-      <Pressable accessibilityRole="button" accessibilityLabel="Bir haftaga yashirish" hitSlop={10} onPress={() => setPrefs({ reminderCardHidden: today + HIDE_DAYS })}
+      <Pressable accessibilityRole="button" accessibilityLabel="Hozircha yashirish" hitSlop={10} onPress={() => setPrefs({ reminderCardHidden: today + HIDE_DAYS, reminderCardDismissed: (p.reminderCardDismissed ?? 0) + 1 })}
         style={{ width: 32, height: 44, alignItems: 'center', justifyContent: 'center' }}>
         <Feather name="x" size={18} color={colors.faint} />
       </Pressable>

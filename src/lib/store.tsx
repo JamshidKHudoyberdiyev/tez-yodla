@@ -100,8 +100,13 @@ export interface Prefs {
   reminderStreakAsked: boolean;
   /** «Eslatma o'chiq» kartasi shu kungacha yashirilgan (kun raqami) */
   reminderCardHidden: number;
-  /** «Bosh ekranga vidjet qo'shing» taklifi yopilgan / vidjet qo'shilgan */
+  /** «Eslatma o'chiq» kartasi necha marta yopilgan (3 tadan keyin chiqmaydi) */
+  reminderCardDismissed: number;
+  /** «Bosh ekranga vidjet qo'shing» taklifi tugagan (vidjet qo'shilgan yoki 3 marta rad etilgan) */
   widgetPromoDone: boolean;
+  /** Taklif shu kungacha yashirilgan va necha marta rad etilgan */
+  widgetPromoHidden: number;
+  widgetPromoDismissed: number;
   /** O'yinlar rekordlari */
   gameBest: Record<string, number>;
   /** Mavzu: yorug' (default), tungi yoki telefon sozlamasiga qarab */
@@ -115,7 +120,10 @@ export const defaultPrefs: Prefs = {
   reminderPrompted: false,
   reminderStreakAsked: false,
   reminderCardHidden: 0,
+  reminderCardDismissed: 0,
   widgetPromoDone: false,
+  widgetPromoHidden: 0,
+  widgetPromoDismissed: 0,
   gameBest: {},
   theme: 'light',
   testOptions: 4,
