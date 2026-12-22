@@ -10,6 +10,8 @@ export interface ScanResult {
   words?: number;
   /** Rasmda matn topilmadi */
   empty?: boolean;
+  /** O'qish moduli ishlamadi (Google Play uni birinchi marta hali yuklab ulgurmagan) — rasmning aybi emas */
+  failed?: boolean;
 }
 
 let pending: ScanResult | null = null;

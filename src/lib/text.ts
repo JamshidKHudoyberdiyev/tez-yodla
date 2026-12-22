@@ -15,7 +15,7 @@ const IRREGULAR: Record<string, string> = {
   grew: 'grow', held: 'hold', led: 'lead', meant: 'mean', rode: 'ride', rose: 'rise', sang: 'sing', sold: 'sell',
   stole: 'steal', swam: 'swim', threw: 'throw', understood: 'understand', children: 'child', men: 'man',
   women: 'woman', feet: 'foot', teeth: 'tooth', mice: 'mouse', people: 'person', better: 'good', best: 'good',
-  worse: 'bad', worst: 'bad', leaned: 'lean', smelled: 'smell',
+  worse: 'bad', worst: 'bad', leaned: 'lean', smelled: 'smell', lying: 'lie', dying: 'die', tying: 'tie',
 };
 
 const STOP_NAMES = /^[A-Z][a-z]+$/;
@@ -29,14 +29,14 @@ export interface Token {
 }
 
 /** Matnni so'z va so'z bo'lmagan bo'laklarga ajratadi (asl matnni qayta yig'ish mumkin bo'lishi uchun). */
-export function tokenize(text: string): Token[] {
+export function tokenize(text: string, dictionary?: WordSet): Token[] {
   const parts = text.match(/[A-Za-z]+(?:['’][A-Za-z]+)?|[^A-Za-z]+/g) ?? [];
   const tokens: Token[] = [];
   let sentenceStart = true;
   for (const part of parts) {
     if (/^[A-Za-z]/.test(part)) {
       const isName = !sentenceStart && STOP_NAMES.test(part) && part !== 'I';
-      tokens.push({ text: part, lemma: lemmatize(part), isName });
+      tokens.push({ text: part, lemma: lemmatize(part, dictionary), isName });
       sentenceStart = false;
     } else {
       tokens.push({ text: part, lemma: null, isName: false });
@@ -46,41 +46,61 @@ export function tokenize(text: string): Token[] {
   return tokens;
 }
 
-/** Oddiy qoidalar asosida so'zni lug'atdagi shakliga keltiradi: mending → mend, stories → story. */
-export function lemmatize(word: string): string {
-  let w = word.toLowerCase().replace(/['’]s$/, '').replace(/n['’]t$/, '');
+const VOWEL = /[aeiouy]/;
+interface WordSet { has(w: string): boolean }
+
+/** «hiking» → «hike»: o'zak bir bo'g'inli bo'lib «undosh + unli + undosh» bilan tugasa yoki -at, -iz, -v, -c… bilan tugasa, «e» tushib qolgan. */
+function dropsE(stem: string): boolean {
+  if (/^[^aeiou]*[aeiouy][^aeiouwxy]$/.test(stem)) return true;
+  return /([^aeiou]at|iz|v|c|[^aeiou]ut|dg|[aeiou]g|u|[^s]s|[bcdfgkpt]l)$/.test(stem);
+}
+
+/**
+ * So'zning ehtimoliy asosiy shakllari, ishonchlisi birinchi: hiking → hike, hik; hopping → hop, hopp.
+ * Faqat fe'l va ko'plik qo'shimchalari (-ing, -ed, -s): shular o'zakni o'zgartirmaydi.
+ */
+export function baseForms(word: string): string[] {
+  const w = word.toLowerCase();
+  const out: string[] = [];
+  const stemmed = (stem: string) => {
+    if (stem.length < 2 || !VOWEL.test(stem)) return; // bring, sing, red
+    const dbl = /([^aeiou])\1$/.test(stem);
+    if (dbl) out.push(...(/[lsfz]$/.test(stem) ? [stem, stem.slice(0, -1)] : [stem.slice(0, -1), stem]));
+    else out.push(...(dropsE(stem) ? [stem + 'e', stem] : [stem, stem + 'e']));
+  };
+  if (w.length <= 3) return out;
+  if (w.endsWith('ies') || w.endsWith('ied')) out.push(w.slice(0, -3) + 'y', w.slice(0, -1));
+  else if (w.endsWith('ing')) stemmed(w.slice(0, -3));
+  else if (w.endsWith('eed')) out.push(w.slice(0, -1)); // agreed
+  else if (w.endsWith('ed')) stemmed(w.slice(0, -2));
+  else if (/(ch|sh|x|ss|zz|o)es$/.test(w)) out.push(w.slice(0, -2), w.slice(0, -1));
+  else if (/[^su]s$/.test(w) && !w.endsWith('is')) out.push(w.slice(0, -1));
+  return out;
+}
+
+/**
+ * So'zni lug'atdagi shakliga keltiradi: mending → mend, stories → story, commuting → commute.
+ * `dictionary` — ilova lug'ati: shakl shu yerda bo'lsa, taxmin emas, aynan o'sha olinadi.
+ */
+export function lemmatize(word: string, dictionary?: WordSet): string {
+  const w = word.toLowerCase().replace(/['’]s$/, '').replace(/n['’]t$/, '');
   if (IRREGULAR[w]) return IRREGULAR[w];
   if (w.length <= 3) return w;
 
-  const candidates: string[] = [];
-  if (w.endsWith('ies')) candidates.push(w.slice(0, -3) + 'y');
-  if (w.endsWith('ied')) candidates.push(w.slice(0, -3) + 'y');
-  if (w.endsWith('ing')) {
-    const stem = w.slice(0, -3);
-    candidates.push(stem, stem + 'e');
-    if (/(.)\1$/.test(stem)) candidates.push(stem.slice(0, -1));
-  }
-  if (w.endsWith('ed')) {
-    const stem = w.slice(0, -2);
-    candidates.push(stem, w.slice(0, -1));
-    if (/(.)\1$/.test(stem)) candidates.push(stem.slice(0, -1));
-  }
-  if (w.endsWith('es')) candidates.push(w.slice(0, -2));
-  if (w.endsWith('s') && !w.endsWith('ss')) candidates.push(w.slice(0, -1));
-  if (w.endsWith('er')) candidates.push(w.slice(0, -2), w.slice(0, -1));
-  if (w.endsWith('est')) candidates.push(w.slice(0, -3), w.slice(0, -2));
-  if (w.endsWith('ly')) candidates.push(w.slice(0, -2));
+  const base = baseForms(w);
+  const extra: string[] = [];
+  if (w.endsWith('es')) extra.push(w.slice(0, -2));
+  if (w.endsWith('er')) extra.push(w.slice(0, -2), w.slice(0, -1));
+  if (w.endsWith('est')) extra.push(w.slice(0, -3), w.slice(0, -2));
+  if (w.endsWith('ly')) extra.push(w.slice(0, -2));
 
-  // Ma'lum so'zlar ro'yxatida bor shaklni afzal ko'ramiz.
-  const known = candidates.find((c) => COMMON_WORDS.has(c));
+  // Ma'lum so'zlar ro'yxatida yoki lug'atda bor shaklni afzal ko'ramiz.
+  const known = [...base, ...extra].find((c) => COMMON_WORDS.has(c)) ?? base.find((c) => dictionary?.has(c));
   if (known) return known;
-  if (w.endsWith('ing') || w.endsWith('ed')) {
-    // "mending" → "mend", "weathered" → "weather"
-    return candidates[0];
-  }
-  if (w.endsWith('ies')) return candidates[0];
-  if (w.endsWith('s') && !w.endsWith('ss') && !w.endsWith('us') && !w.endsWith('is')) return w.slice(0, -1);
-  return w;
+  // «during», «wedding» — qo'shimchaga o'xshaydi, lekin so'zning o'zi
+  if (COMMON_WORDS.has(w) || dictionary?.has(w)) return w;
+  if (w.endsWith('eed')) return w;
+  return base[0] ?? w;
 }
 
 export interface UnknownWord {
@@ -102,7 +122,7 @@ export function findUnknownWords(text: string, knownLemmas: Set<string>, diction
   const seen = new Set<string>();
   const out: UnknownWord[] = [];
   for (const sentence of sentences) {
-    for (const t of tokenize(sentence)) {
+    for (const t of tokenize(sentence, dictionary)) {
       if (!t.lemma || t.isName) continue;
       // Lug'atda so'zning o'zi bor bo'lsa ("railing"), qisqartirilgan shaklni emas, uni olamiz.
       const surface = t.text.toLowerCase();

@@ -39,3 +39,17 @@ describe('clozeParts', () => {
     expect(clozeParts('cat', 'I like dogs.')).toBeNull();
   });
 });
+
+describe("asosiy shakl: buzuq o'zak saqlanmaydi", () => {
+  it('restores the dropped «e» and doubled consonants', () => {
+    const cases = { hiking: 'hike', commuting: 'commute', procrastinated: 'procrastinate', organized: 'organize', hoping: 'hope', hopping: 'hop', kidnapped: 'kidnap', visited: 'visit', boxes: 'box', noses: 'nose', lying: 'lie' };
+    for (const [w, base] of Object.entries(cases)) expect(lemmatize(w)).toBe(base);
+  });
+  it('keeps words that only look inflected', () => {
+    for (const w of ['during', 'bring', 'thing', 'speed', 'always', 'famous', 'bus']) expect(lemmatize(w)).toBe(w);
+    expect(lemmatize('wedding', new Set(['wedding']))).toBe('wedding');
+  });
+  it('prefers a form from the app dictionary', () => {
+    expect(lemmatize('exciting', new Set(['excite']))).toBe('excite');
+  });
+});

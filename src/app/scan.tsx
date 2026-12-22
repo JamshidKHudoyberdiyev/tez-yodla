@@ -18,6 +18,18 @@ type Phase = 'camera' | 'reading' | 'select';
 
 const DARK = '#1E211D';
 
+/** ML Kit moduli birinchi safar Google Play orqali yuklanadi — tayyor bo'lguncha bir necha marta urinamiz. */
+async function extract(path: string): Promise<string[]> {
+  for (let i = 0; ; i++) {
+    try {
+      return await extractTextFromImage(path);
+    } catch (e) {
+      if (i >= 3) throw e;
+      await new Promise((r) => setTimeout(r, 2500));
+    }
+  }
+}
+
 /** Kitob sahifasini suratga olib, undagi matnni telefonning o'zida o'qiydi (ML Kit). Natija «So'z qo'shish → Rasm»ga qaytadi. */
 export default function Scan() {
   const { gallery } = useLocalSearchParams<{ gallery?: string }>();
@@ -35,7 +47,7 @@ export default function Scan() {
   // So'z inglizchami: lug'atimizda yoki keng tarqalgan so'zlar orasida (shakli o'zgargan bo'lsa ham)
   const english = useMemo(() => {
     const set = new Set(dict.map((w) => w.word.toLowerCase()));
-    return (w: string) => set.has(w) || COMMON_WORDS.has(w) || set.has(lemmatize(w)) || COMMON_WORDS.has(lemmatize(w));
+    return (w: string) => set.has(w) || COMMON_WORDS.has(w) || set.has(lemmatize(w, set)) || COMMON_WORDS.has(lemmatize(w, set));
   }, [dict]);
 
   const read = async (photo: string) => {
@@ -44,7 +56,7 @@ export default function Scan() {
     try {
       // Android moduli oddiy fayl yo'lini kutadi («file://»siz)
       const path = Platform.OS === 'android' ? photo.replace(/^file:\/\//, '') : photo;
-      const found = cleanBlocks(isSupported ? await extractTextFromImage(path) : [], english);
+      const found = cleanBlocks(isSupported ? await extract(path) : [], english);
       if (!found.length) {
         putScan({ uri: photo, empty: true });
         router.back();
@@ -54,7 +66,7 @@ export default function Scan() {
       setShowShort(false);
       setPhase('select');
     } catch {
-      putScan({ uri: photo, empty: true });
+      putScan({ uri: photo, empty: true, failed: true });
       router.back();
     }
   };

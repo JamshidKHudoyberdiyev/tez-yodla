@@ -5,8 +5,9 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Platform, Pressable, TextInput, View } from 'react-native';
 import { BackHeader, Button, Card, Group, Screen, T } from '@/components/ui';
+import { COMMON_WORDS } from '@/data/common';
 import type { Word } from '@/data/words';
-import { lookupEnglish, lookupWord, type LookupResult } from '@/lib/lookup';
+import { cleanExample, lookupEnglish, lookupWord, type LookupResult, OfflineError, resolveBase } from '@/lib/lookup';
 import { speak } from '@/lib/speech';
 import { SoundButton, wordSize } from '@/components/WordParts';
 import { Plant } from '@/components/Art';
@@ -14,7 +15,7 @@ import { looksUzbek, nearWords, suggestWords } from '@/lib/suggest';
 import { pickExample } from '@/lib/example';
 import { type ScanResult, takeScan } from '@/lib/scan';
 import { useStore } from '@/lib/store';
-import { findUnknownWords, splitSentences, tokenize } from '@/lib/text';
+import { baseForms, findUnknownWords, splitSentences, tokenize } from '@/lib/text';
 import { colors, font } from '@/lib/theme';
 
 type Tab = 'write' | 'text' | 'photo';
@@ -73,9 +74,9 @@ function WriteTab() {
   const [recent, setRecent] = useState<string[]>([]);
   const [own, setOwn] = useState('');
   // Internetdan: tarjima, boshqa ma'nolar, talaffuz, misol.
-  const [auto, setAuto] = useState<{ q: string; state: 'loading' | 'done' | 'fail'; data?: LookupResult } | null>(null);
+  const [auto, setAuto] = useState<{ q: string; state: 'loading' | 'done' | 'fail' | 'offline'; data?: LookupResult } | null>(null);
   /** O'zbekcha yozilgan so'zning inglizcha variantlari (internetdan) */
-  const [enOpts, setEnOpts] = useState<{ q: string; state: 'loading' | 'done' | 'fail'; options: string[] } | null>(null);
+  const [enOpts, setEnOpts] = useState<{ q: string; state: 'loading' | 'done' | 'fail' | 'offline'; options: string[] } | null>(null);
   /** Misol mos kelmaganda (boshqa ma'no yoki o'zi yozgan) — o'zi yozadigan misol gap */
   const [exampleOpen, setExampleOpen] = useState(false);
   const [ownExample, setOwnExample] = useState('');
@@ -120,14 +121,15 @@ function WriteTab() {
   const forced = own === query.trim() && !exact;
   const manual = !picked && query.trim().length >= 2 && (!suggestions.length || forced);
   // Lug'atda yo'q so'z: o'zbekchaga o'xshasa — inglizchasini qidiramiz, aks holda — tarjimasini.
-  const uzQ = manual && looksUzbek(query) ? query.trim() : '';
+  const uzQ = manual && !forced && looksUzbek(query) ? query.trim() : '';
   const isLocal = (w: string) => words.some((x) => x.word.toLowerCase() === w.toLowerCase());
   useEffect(() => {
     if (!uzQ) { setEnOpts((o) => (o && o.q === query.trim() ? o : null)); return; }
     const ctrl = new AbortController();
     setEnOpts({ q: uzQ, state: 'loading', options: [] });
     const t = setTimeout(() => {
-      lookupEnglish(uzQ, ctrl.signal, isLocal).then((options) => { if (!ctrl.signal.aborted) setEnOpts({ q: uzQ, state: options.length ? 'done' : 'fail', options }); });
+      lookupEnglish(uzQ, ctrl.signal, isLocal).then((options) => { if (!ctrl.signal.aborted) setEnOpts({ q: uzQ, state: options.length ? 'done' : 'fail', options }); })
+        .catch(() => { if (!ctrl.signal.aborted) setEnOpts({ q: uzQ, state: 'offline', options: [] }); });
     }, 600);
     return () => { clearTimeout(t); ctrl.abort(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -163,11 +165,11 @@ function WriteTab() {
           const real = data?.known || lookupQ.includes(' ');
           // Inglizcha lug'at tanimadi — ehtimol o'zbekcha so'z: inglizchasini qidiramiz.
           if (!data?.known) {
-            lookupEnglish(lookupQ, ctrl.signal, isLocal).then((options) => { if (options.length && !ctrl.signal.aborted) setEnOpts({ q: lookupQ, state: 'done', options }); });
+            lookupEnglish(lookupQ, ctrl.signal, isLocal).then((options) => { if (options.length && !ctrl.signal.aborted) setEnOpts({ q: lookupQ, state: 'done', options }); }).catch(() => {});
           }
           if (real && data?.translation && !touchedRef.current && !meaningsInList(lookupQ).length) setTranslation(splitMeanings(data.translation)[0] ?? data.translation);
         })
-        .catch(() => { if (!ctrl.signal.aborted) setAuto({ q: lookupQ, state: 'fail' }); });
+        .catch((e) => { if (!ctrl.signal.aborted) setAuto({ q: lookupQ, state: e instanceof OfflineError ? 'offline' : 'fail' }); });
     }, picked ? 0 : 600);
     return () => { clearTimeout(t); ctrl.abort(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -187,8 +189,8 @@ function WriteTab() {
   // Misol faqat o'z ma'nosiga mos bo'lsa: lug'atdagi misol — lug'atdagi ma'noga, internetdagi — internet tarjimasiga.
   const example = picked
     ? (picked.example && (dictParts.some((p) => norm(p) === norm(translation)) || norm(picked.translation) === norm(translation)) ? { en: picked.example, uz: picked.exampleUz } : null)
-    : (found?.example && !notWord && found.translation && splitMeanings(found.translation).some((p) => norm(p) === norm(translation)) ? { en: found.example } : null);
-  const showEnList = manual && !!enOpts && enOpts.q === query.trim() && (!!uzQ || (enOpts.state === 'done' && !touched));
+    : (found?.example && cleanExample(found.example) && !notWord && found.translation && splitMeanings(found.translation).some((p) => norm(p) === norm(translation)) ? { en: found.example } : null);
+  const showEnList = manual && !forced && !!enOpts && enOpts.q === query.trim() && (!!uzQ || (enOpts.state === 'done' && !touched));
   const showCard = !!picked || (manual && !showEnList);
 
   const save = () => {
@@ -206,6 +208,17 @@ function WriteTab() {
     clear();
   };
 
+  /** Takliflar orasida yo'q so'zni o'zi qo'shadi («rizz») */
+  const ownRow = (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${query.trim()} so'zining o'zini qo'shish`} onPress={() => setOwn(query.trim())}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: 1, borderTopColor: colors.divider, backgroundColor: pressed ? colors.surfaceMuted : 'transparent' })}>
+      <View style={{ flex: 1 }}>
+        <T w="bold" size={15} color={colors.forestText} numberOfLines={1}>«{query.trim()}» ni o'zim qo'shaman</T>
+        <T size={12.5} color={colors.muted}>Kerakli so'z yuqorida yo'q bo'lsa</T>
+      </View>
+      <Feather name="arrow-right" size={19} color={colors.forestText} />
+    </Pressable>
+  );
   const label = (t: string) => <T w="bold" size={12} color={colors.muted} style={{ letterSpacing: 0.9, paddingHorizontal: 4, marginBottom: -6 }}>{t}</T>;
   const plusTile = <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: colors.limeSoft, alignItems: 'center', justifyContent: 'center' }}><Feather name="plus" size={17} color={colors.forestText} /></View>;
   const divider = <View style={{ height: 1, backgroundColor: colors.divider }} />;
@@ -294,7 +307,8 @@ function WriteTab() {
           </View>
           {sameAsExisting ? info("Bu ma'no ro'yxatingizda bor")
             : manual && !notWord && found?.translation && !touched && translation ? info('Internetdan topildi — tekshirib oling')
-              : manual && auto?.q === lookupQ && auto.state === 'fail' ? info("So'z topilmadi")
+              : manual && auto?.q === lookupQ && auto.state === 'offline' ? info("Internet yo'q — tarjimasini o'zingiz yozing")
+                : manual && auto?.q === lookupQ && auto.state === 'fail' ? info("So'z topilmadi — tarjimasini o'zingiz yozing")
                 : manual && !notWord && found && !found.translation && !translation ? info("Tarjima topilmadi — o'zingiz yozing") : null}
           {example ? (
             <T size={14} color={colors.inkSoft} style={{ lineHeight: 20 }}>{example.en}{example.uz ? <T size={14} color={colors.muted}> — {example.uz}</T> : null}</T>
@@ -354,16 +368,7 @@ function WriteTab() {
                 {plusTile}
               </Pressable>
             ))}
-            {!exact && query.trim().length >= 2 ? (
-              <Pressable accessibilityRole="button" accessibilityLabel={`${query.trim()} so'zining o'zini qo'shish`} onPress={() => setOwn(query.trim())}
-                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: 1, borderTopColor: colors.divider, backgroundColor: pressed ? colors.surfaceMuted : 'transparent' })}>
-                <View style={{ flex: 1 }}>
-                  <T w="bold" size={15} color={colors.forestText} numberOfLines={1}>«{query.trim()}» ni o'zim qo'shaman</T>
-                  <T size={12.5} color={colors.muted}>Kerakli so'z yuqorida yo'q bo'lsa</T>
-                </View>
-                <Feather name="arrow-right" size={19} color={colors.forestText} />
-              </Pressable>
-            ) : null}
+            {!exact && query.trim().length >= 2 ? ownRow : null}
           </View>
         </>
       ) : null}
@@ -386,9 +391,10 @@ function WriteTab() {
             )) : (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 16 }}>
                 <Feather name="info" size={14} color={colors.muted} />
-                <T size={14} color={colors.muted}>So'z topilmadi</T>
+                <T size={14} color={colors.muted}>{enOpts.state === 'offline' ? "Internet yo'q — keyinroq urinib ko'ring" : "So'z topilmadi"}</T>
               </View>
             )}
+            {enOpts.state !== 'loading' ? ownRow : null}
           </View>
         </>
       ) : card}
@@ -465,10 +471,12 @@ function Field({ label, value, onChange, placeholder, multiline, big }: { label:
 /** Matndan tanlangan so'z: tarjima avval lug'atdan, bo'lmasa internetdan. */
 interface Pick {
   lemma: string;
+  /** Internet lug'atida tasdiqlangan asosiy shakl (hiking → hike); bo'lmasa — lemma */
+  word?: string;
   surface: string;
   sentence: string;
   translation: string;
-  source: 'dict' | 'web' | 'loading' | 'none';
+  source: 'dict' | 'web' | 'loading' | 'none' | 'offline';
   touched: boolean;
   ipa?: string;
   pos?: string;
@@ -488,7 +496,7 @@ function TextTab({ initialText, top, onAgain }: { initialText?: string; top?: Re
   // Matn gaplarga, gaplar so'zlarga bo'linadi; har bir so'zning asosiy shakli (lemma) aniqlanadi.
   const sentences = useMemo(() => splitSentences(text).map((sentence) => ({
     sentence,
-    tokens: tokenize(sentence).map((t) => {
+    tokens: tokenize(sentence, dictionary).map((t) => {
       const surface = t.text.toLowerCase();
       return { ...t, key: t.lemma ? (dictionary.has(surface) ? surface : t.lemma) : null };
     }),
@@ -516,27 +524,38 @@ function TextTab({ initialText, top, onAgain }: { initialText?: string; top?: Re
       return;
     }
     setPicks((xs) => [...xs, { lemma, surface, sentence, translation: '', source: 'loading', touched: false }]);
-    lookupWord(lemma)
-      .then((r) => setPicks((xs) => xs.map((x) => (x.lemma !== lemma ? x : {
-        ...x, source: r?.translation ? 'web' : 'none', ipa: r?.ipa, pos: r?.pos, webExample: r?.example,
-        translation: x.touched ? x.translation : r?.translation ?? '',
-      }))))
-      .catch(() => update(lemma, { source: 'none' }));
+    // Asosiy shakl qoidadan taxmin qilingan — avval inglizcha lug'atdan tekshiramiz («hik», «commut» saqlanib qolmasin)
+    const forms = baseForms(surface);
+    (forms.includes(lemma) && !COMMON_WORDS.has(lemma) ? resolveBase(surface, forms) : Promise.resolve(lemma))
+      .then(async (word) => {
+        const known = dictionary.get(word);
+        if (known) { update(lemma, { word, source: 'dict', translation: known.translation, ipa: known.ipa, pos: known.pos }); return; }
+        const r = await lookupWord(word);
+        setPicks((xs) => xs.map((x) => (x.lemma !== lemma ? x : {
+          ...x, word, source: r?.translation ? 'web' : 'none', ipa: r?.ipa, pos: r?.pos, webExample: r?.example,
+          translation: x.touched ? x.translation : r?.translation ?? '',
+        })));
+      })
+      .catch((e) => update(lemma, { source: e instanceof OfflineError ? 'offline' : 'none' }));
   };
 
+  const wordOf = (x: Pick) => x.word ?? x.lemma;
   const missing = picks.filter((x) => !x.translation.trim()).length;
   const loading = picks.some((x) => x.source === 'loading');
 
   const save = () => {
-    addCustomWords(picks.map((x) => {
-      const d = dictionary.get(x.lemma);
+    // «hiked» va «hikes» bitta so'zga kelishi mumkin
+    const unique = picks.filter((x, i) => picks.findIndex((y) => wordOf(y) === wordOf(x)) === i);
+    addCustomWords(unique.map((x) => {
+      const word = wordOf(x);
+      const d = dictionary.get(word);
       // Misol: lug'atdagi qisqa gap; matndagi gap faqat qisqa va tushunarli bo'lsa.
       return {
-        word: x.lemma, translation: x.translation.trim(), ...pickExample(x.lemma, { dict: d, web: x.webExample, sentence: x.sentence }), ipa: x.ipa ?? d?.ipa, pos: x.pos ?? d?.pos,
+        word, translation: x.translation.trim(), ...pickExample(word, { dict: d, web: x.webExample, sentence: x.sentence }), ipa: x.ipa ?? d?.ipa, pos: x.pos ?? d?.pos,
         association: d?.association, soundsLike: d?.soundsLike,
       };
     }));
-    setSaved(picks.map((x) => x.lemma));
+    setSaved(unique.map(wordOf));
     setPicks([]);
     setReading(false);
     setText('');
@@ -637,9 +656,9 @@ function TextTab({ initialText, top, onAgain }: { initialText?: string; top?: Re
               <View key={x.lemma} style={{ paddingHorizontal: 14, paddingVertical: 12, gap: 8, borderBottomWidth: i < picks.length - 1 ? 1 : 0, borderBottomColor: colors.divider }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <T w="bold" size={18} style={{ flex: 1 }} numberOfLines={1}>
-                    {x.lemma}{x.surface.toLowerCase() !== x.lemma ? <T size={12.5} color={colors.muted}>  matnda: {x.surface}</T> : null}
+                    {x.source === 'loading' ? x.surface.toLowerCase() : wordOf(x)}{x.source !== 'loading' && x.surface.toLowerCase() !== wordOf(x) ? <T size={12.5} color={colors.muted}>  matnda: {x.surface}</T> : null}
                   </T>
-                  <Pressable accessibilityRole="button" accessibilityLabel={`${x.lemma} talaffuzi`} hitSlop={6} onPress={() => speak(x.lemma)}
+                  <Pressable accessibilityRole="button" accessibilityLabel={`${x.lemma} talaffuzi`} hitSlop={6} onPress={() => speak(wordOf(x))}
                     style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: colors.limeSoft, alignItems: 'center', justifyContent: 'center' }}>
                     <Feather name="volume-2" size={16} color={colors.forestText} />
                   </Pressable>
@@ -658,11 +677,11 @@ function TextTab({ initialText, top, onAgain }: { initialText?: string; top?: Re
                   style={[inputStyleOf(), { minHeight: 46, borderRadius: 13, borderWidth: 1.5, fontSize: 15.5, borderColor: x.translation.trim() || x.source === 'loading' ? colors.line : colors.error }]}
                 />
                 {/* Faqat e'tibor kerak bo'lganda: internet tarjimasi, qidiruv yoki topilmagan. Lug'atdagi so'zda yozuv yo'q. */}
-                {(!x.touched && x.source !== 'dict') || (x.source === 'none' && !x.translation.trim()) ? (
+                {(!x.touched && x.source !== 'dict') || ((x.source === 'none' || x.source === 'offline') && !x.translation.trim()) ? (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                     {x.source === 'loading' ? <ActivityIndicator size="small" color={colors.forestText} /> : <Feather name="info" size={13} color={colors.muted} />}
                     <T size={12.5} color={colors.muted}>
-                      {x.source === 'web' ? 'Internetdan topildi — tekshirib oling' : x.source === 'loading' ? 'Internetdan qidirilmoqda…' : "So'z topilmadi"}
+                      {x.source === 'web' ? 'Internetdan topildi — tekshirib oling' : x.source === 'loading' ? 'Internetdan qidirilmoqda…' : x.source === 'offline' ? "Internet yo'q — tarjimasini o'zingiz yozing" : "So'z topilmadi"}
                     </T>
                   </View>
                 ) : null}
@@ -711,8 +730,8 @@ function PhotoTab({ scan, granted, onAllow, onCamera, onGallery }: {
         <View style={{ flexDirection: 'row', gap: 10, padding: 14, borderRadius: 16, backgroundColor: colors.peach }}>
           <Feather name="info" size={18} color={colors.error} />
           <View style={{ flex: 1 }}>
-            <T w="bold" size={15} color={colors.error}>Matn topilmadi</T>
-            <T size={13.5} color={colors.error}>Sahifani yaqinroq va yorug'da suratga oling.</T>
+            <T w="bold" size={15} color={colors.error}>{scan.failed ? "Rasmni o'qib bo'lmadi" : 'Matn topilmadi'}</T>
+            <T size={13.5} color={colors.error}>{scan.failed ? "Birinchi safar o'qish moduli yuklanadi: internetni yoqib, bir daqiqadan keyin qayta urining." : "Sahifani yaqinroq va yorug'da suratga oling."}</T>
           </View>
         </View>
         <Button title="Qayta suratga olish" iconRight="arrow-right" onPress={onCamera} />
