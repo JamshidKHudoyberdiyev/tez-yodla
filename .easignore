@@ -63,3 +63,15 @@ scripts/audio-verify-progress.json
 
 # Tests
 test/
+
+# Build uchun keraksiz (arxivni kichraytirish uchun)
+.venv/
+docs/
+scripts/
+test/
+web/
+content/
+ovoz_namuna.mp3
+assets/store/
+assets/audio/uz_sample/
+assets/audio/uz_test/
