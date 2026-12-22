@@ -18,6 +18,8 @@ import { WidgetPromo } from '@/components/WidgetPromo';
 import { notificationsSupported } from '@/lib/notify';
 import { activeDraft, draftMinutes, type SessionDraft } from '@/lib/draft';
 import { isDue } from '@/lib/srs';
+import { useAppUpdate } from '@/lib/appUpdate';
+import { UpdateBar } from '@/components/UpdateBar';
 import { ADJS, PRS, PVS, VERBS, verbByBase } from '@/lib/verbs';
 import { colors } from '@/lib/theme';
 
@@ -81,11 +83,12 @@ export default function Home() {
   const verbsStarted = VERBS.filter((v) => state.verbs[v.key]).length;
   const adjStarted = ADJS.filter((v) => state.verbs[v.key]).length;
   const pvStarted = PVS.filter((v) => state.verbs[v.key]).length;
+  const update = useAppUpdate();
   const prStarted = PRS.filter((v) => state.verbs[v.key]).length;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 28 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: update.ready ? 116 : 28 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 2 }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Profil" onPress={() => router.push('/settings/profile')}>
             <Avatar name={state.name} color={state.prefs.avatarColor} art={state.prefs.avatarArt} photo={state.prefs.avatarPhoto} size={44} />
@@ -195,6 +198,7 @@ export default function Home() {
           <Tile icon="plus" title="So'z qo'shish" sub="matn yoki rasmdan" onPress={() => router.push('/add')} />
         </View>
       </ScrollView>
+      {update.ready ? <UpdateBar busy={update.busy} onPress={update.apply} /> : null}
       <DailyReward visible={showReward} reward={reward} onClaim={claimReward} onClose={() => setShowReward(false)} />
     </SafeAreaView>
   );
