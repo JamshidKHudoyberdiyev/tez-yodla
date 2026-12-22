@@ -122,7 +122,7 @@ export function VerbHead({ verb, label, children }: { verb: Verb; label?: string
       {label ? <T w="bold" size={13} color={colors.forestText}>{sentenceCase(label)}</T> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         {verb.topic === 'pv' ? (
-          <T w="extrabold" size={fitFont(verb.base, headSize(verb.base), 140)} numberOfLines={1} style={{ flex: 1, letterSpacing: -1 }}>
+          <T w="extrabold" size={fitFont(verb.base, headSize(verb.base), 140)} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ flex: 1, letterSpacing: -1 }}>
             {verb.base.split(' ')[0]} <T w="extrabold" size={fitFont(verb.base, headSize(verb.base), 140)} color={colors.forestText} style={{ letterSpacing: -1 }}>{particleOf(verb)}</T>
           </T>
         ) : (
@@ -165,9 +165,11 @@ export function PvRelated({ verb }: { verb: Verb }) {
             <Pressable key={r.v.key} accessibilityRole="button" accessibilityLabel={`${r.label}: ${r.v.base} — ${r.v.uz}. Eshitish`} onPress={() => speakTts(r.v.base)}
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 8, paddingHorizontal: 14,
                 borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider, backgroundColor: i ? 'transparent' : colors.limeSoft, opacity: pressed ? 0.7 : 1 })}>
-              <T w="bold" size={12} color={colors.muted} style={{ width: 66 }}>{r.label}</T>
-              <T w="extrabold" size={16.5} numberOfLines={1} style={{ flexShrink: 0 }}>{head} <T w="extrabold" size={16.5} color={r.kind === 'opp' ? colors.wrongInk : colors.forestText}>{tail.join(' ')}</T></T>
-              <T size={13.5} color={colors.muted} numberOfLines={2} style={{ flex: 1, textAlign: 'right' }}>{r.v.uz.split(/[;]/)[0]}</T>
+              <T w="bold" size={12} color={colors.muted} style={{ minWidth: 62 }}>{r.label}</T>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <T w="extrabold" size={16.5}>{head} <T w="extrabold" size={16.5} color={r.kind === 'opp' ? colors.wrongInk : colors.forestText}>{tail.join(' ')}</T></T>
+                <T size={13.5} color={colors.muted}>{r.v.uz.split(/[;]/)[0]}</T>
+              </View>
             </Pressable>
           );
         })}

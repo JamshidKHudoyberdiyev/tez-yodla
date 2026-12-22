@@ -46,7 +46,7 @@ const SCENES: Record<PrScene, number> = {
 /** Irbis sahnasi (3:2). Bezak emas — lekin ma'nosi gapda bor, shuning uchun ekran o'quvchiga gap o'qiladi. */
 export function PrepScene({ scene, radius = 18, label }: { scene: PrScene; radius?: number; label?: string }) {
   return (
-    <View accessible={!!label} accessibilityLabel={label} style={{ width: '100%', aspectRatio: 3 / 2, borderRadius: radius, overflow: 'hidden', backgroundColor: '#EAF4DC' }}>
+    <View accessible={!!label} accessibilityLabel={label} style={{ width: '100%', aspectRatio: 3 / 2, borderRadius: radius, overflow: 'hidden', backgroundColor: colors.surfaceMuted }}>
       <Image source={SCENES[scene]} resizeMode="cover" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' }} />
     </View>
   );
@@ -76,7 +76,7 @@ function Options({ opts, answer, picked, onPick }: { opts: string[]; answer: str
             style={({ pressed }) => ({ flexBasis: '47%', flexGrow: 1, height: 64, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5,
               borderBottomWidth: show ? 1.5 : 4, paddingHorizontal: 8,
               borderColor: show ? (isAns ? colors.lime : colors.wrong) : colors.line, backgroundColor: show ? (isAns ? colors.limeSoft : colors.wrongSoft) : colors.surface, opacity: pressed ? 0.85 : 1 })}>
-            <T w="extrabold" size={o.length > 9 ? 18 : 22} numberOfLines={1} color={show ? (isAns ? colors.forestText : colors.wrongInk) : colors.ink}>{o}</T>
+            <T w="extrabold" size={o.length > 9 ? 18 : 22} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} color={show ? (isAns ? colors.forestText : colors.wrongInk) : colors.ink}>{o}</T>
           </Pressable>
         );
       })}
@@ -101,10 +101,10 @@ export function PrepWhy({ verb }: { verb: Verb }) {
           {([['at-t', 'at', 'soat', 'at 7'], ['on-t', 'on', 'kun, sana', 'on Monday'], ['in-t', 'in', 'oy, yil', 'in May']] as const).map(([id, w, what, ex]) => {
             const hi = verb.key === 'pr:' + id;
             return (
-              <View key={id} style={{ flex: 1, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 10, backgroundColor: hi ? colors.limeSoft : colors.surface, borderWidth: 1.5, borderColor: hi ? colors.lime : colors.surface }}>
+              <View key={id} style={{ flex: 1, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 8, backgroundColor: hi ? colors.limeSoft : colors.surface, borderWidth: 1.5, borderColor: hi ? colors.lime : colors.surface }}>
                 <T w="extrabold" size={19}>{w}</T>
-                <T size={12.5} color={colors.muted}>{what}</T>
-                <T w="bold" size={13} color={colors.forestText}>{ex}</T>
+                <T size={12.5} color={colors.muted} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{what}</T>
+                <T w="bold" size={13} color={colors.forestText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{ex}</T>
               </View>
             );
           })}
@@ -137,7 +137,7 @@ export function PrepCard({ verb }: { verb: Verb }) {
       {scene ? <PrepScene scene={scene} /> : null}
       <View style={{ paddingHorizontal: 6, gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <T w="extrabold" size={verb.base.length > 9 ? 34 : 42} numberOfLines={1} style={{ flex: 1, letterSpacing: -0.5 }}>{verb.base}</T>
+          <T w="extrabold" size={verb.base.length > 9 ? 34 : 42} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ flex: 1, letterSpacing: -0.5 }}>{verb.base}</T>
           <Speaker texts={[verb.base]} size={46} label={`${verb.base} — eshitish`} />
         </View>
         <T w="bold" size={19} color={colors.forestText}>{verb.uz}</T>
@@ -234,7 +234,8 @@ export function PrepPickStep({ verb, header, onDone }: { verb: Verb; header: Rea
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {list.map((v) => {
-          const sc = sceneOf(v)!;
+          const sc = sceneOf(v);
+          if (!sc) return null;
           const isAns = v.key === verb.key;
           const show = picked !== null && (isAns || v.key === picked);
           return (

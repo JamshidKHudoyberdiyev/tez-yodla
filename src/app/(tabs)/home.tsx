@@ -180,7 +180,7 @@ export default function Home() {
           {/* Takrorlash va Xatolarim — faqat ishi bor bo'lsa ko'rinadi */}
           {reviewTotal ? (
             <Tile icon="rotate-ccw" tone="blue" title="Takrorlash" badge={String(reviewTotal)} badgeColor={colors.blue}
-              sub={[reviewsLeft ? `${reviewsLeft} so'z` : '', itemsDue ? `${itemsDue} fe'l/ibora` : ''].filter(Boolean).join(' · ')}
+              sub={[reviewsLeft ? `${reviewsLeft} so'z` : '', itemsDue ? `${itemsDue} ta grammatika` : ''].filter(Boolean).join(' · ')}
               onPress={() => router.push({ pathname: '/session', params: { only: 'review' } })} />
           ) : null}
           <Tile icon="book-open" title="Noto'g'ri fe'llar" sub={verbsStarted ? `${verbsStarted} / ${VERBS.length}` : `${VERBS.length} ta fe'l`} onPress={() => router.push('/verbs')} />

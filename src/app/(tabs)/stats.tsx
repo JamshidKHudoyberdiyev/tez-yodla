@@ -204,7 +204,7 @@ function TopicCard({ id, st }: { id: TopicId; st: VerbStats }) {
           <T size={13} color={colors.muted}>
             {st.accuracy !== null ? <>Aniqlik <T w="extrabold" size={13}>{st.accuracy}%</T></> : null}
             {st.accuracy !== null && st.hardest ? ' · ' : ''}
-            {st.hardest ? <>eng qiyini: <T w="extrabold" size={13}>{st.hardest.base} · {st.hardest.past}</T></> : null}
+            {st.hardest ? <>eng qiyini: <T w="extrabold" size={13}>{st.hardest.past && st.hardest.topic !== 'pv' ? `${st.hardest.base} · ${st.hardest.past}` : st.hardest.base}</T></> : null}
           </T>
         </View>
       ) : null}

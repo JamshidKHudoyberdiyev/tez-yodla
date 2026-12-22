@@ -56,6 +56,14 @@ const MODE_INFO = { test: { t: 'Test', s: 'variantdan tanlaysiz', icon: 'check-s
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/home'));
 
 /** Mashg'ulot: o'rtada ✕ (yoki Android «orqaga») bosilsa, avval tasdiqlash so'raladi. */
+/** Takrorlashdagi grammatika bo'limlari nomi: «Noto'g'ri fe'llar», «Predloglar» yoki bir nechtasi bo'lsa — «Grammatika» */
+function gramTitle(keys: string[]): string {
+  const topics = new Set(keys.map((k) => verbByBase(k)?.topic).filter(Boolean));
+  if (topics.size !== 1) return 'Grammatika';
+  const t = [...topics][0];
+  return t === 'adj' ? 'Sifat darajalari' : t === 'pv' ? 'Phrasal verbs' : t === 'pr' ? 'Predloglar' : "Noto'g'ri fe'llar";
+}
+
 export default function Session() {
   const [confirm, setConfirm] = useState<{ kind: ExitKind; where?: string } | null>(null);
   return (
@@ -376,7 +384,7 @@ function SessionBody({ askExit }: { askExit: (k: ExitKind, where?: string) => vo
                 <IconTile icon="rotate-ccw" tone="blue" size={52} />
                 <View style={{ flex: 1 }}>
                   <T w="extrabold" size={28} style={{ letterSpacing: -0.5 }}>{reviewN - verbN ? `${reviewN - verbN} ta so'z` : `${verbN} ta mashq`}</T>
-                  {verbN && reviewN - verbN ? <T w="bold" size={14} color={colors.forestText}>+ {verbN} ta fe'l va sifat</T> : null}
+                  {verbN && reviewN - verbN ? <T w="bold" size={14} color={colors.forestText}>+ {verbN} ta grammatika mashqi</T> : null}
                   <T size={14} color={colors.muted}>~{mins} daqiqa · {parts.length > 1 ? `${parts.length} bo'limga bo'lindi` : "har so'zga bitta savol"}</T>
                 </View>
               </View>
@@ -408,7 +416,7 @@ function SessionBody({ askExit }: { askExit: (k: ExitKind, where?: string) => vo
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 16, borderTopWidth: modeCount.size ? 1 : 0, borderTopColor: colors.divider }}>
                       <IconTile icon="repeat" size={36} />
                       <View style={{ flex: 1 }}>
-                        <T w="bold" size={15}>{initial.reviews.some((c) => c.wordId.startsWith(VERB_PREFIX + 'adj:')) ? "Fe'llar va sifatlar" : "Noto'g'ri fe'llar"}</T>
+                        <T w="bold" size={15}>{gramTitle(initial.reviews.filter(isVerbCard).map((c) => c.wordId.slice(VERB_PREFIX.length)))}</T>
                         <T size={12.5} color={colors.muted}>gapni to'ldirasiz yoki shakllarini yozasiz</T>
                       </View>
                       <T w="bold" size={15}>{verbN}</T>
@@ -417,7 +425,7 @@ function SessionBody({ askExit }: { askExit: (k: ExitKind, where?: string) => vo
                 </Group>
                 <Label text="BUGUNGI SO'ZLAR" />
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  {initial.reviews.slice(0, 8).map((c) => ({ id: c.wordId, t: isVerbCard(c) ? c.wordId.slice(VERB_PREFIX.length).replace(/^adj:/, '') : wordById(c.wordId)?.word })).filter((x) => x.t).map((x) => (
+                  {initial.reviews.slice(0, 8).map((c) => ({ id: c.wordId, t: isVerbCard(c) ? verbByBase(c.wordId.slice(VERB_PREFIX.length))?.base : wordById(c.wordId)?.word })).filter((x) => x.t).map((x) => (
                     <View key={x.id} style={{ paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line }}>
                       <T w="semibold" size={14}>{x.t}</T>
                     </View>
@@ -837,7 +845,7 @@ function SessionBody({ askExit }: { askExit: (k: ExitKind, where?: string) => vo
     <Screen footer={<Button title={counted ? 'Ajoyib!' : 'Bosh sahifaga'} onPress={() => router.replace('/home')} />}>
       {counted ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 120, height: 1 }}><Confetti trigger spread={130} /></View> : null}
       <StreakResult counted={counted} first={counted && after.totalDays === 1} milestone={milestone} freezeGained={freezeGained} info={after} before={before.current} today={today}
-        summary={t.reviewed || t.verbs ? `${t.reviewed ? `${t.reviewed} ta so'z` : ''}${t.reviewed && t.verbs ? ' va ' : ''}${t.verbs ? `${t.verbs} ta fe'l` : ''} o'z vaqtida takrorlandi.` : t.learned ? `Bugun ${t.learned} ta yangi so'z o'rgandingiz.` : ''}
+        summary={t.reviewed || t.verbs ? `${t.reviewed ? `${t.reviewed} ta so'z` : ''}${t.reviewed && t.verbs ? ' va ' : ''}${t.verbs ? `${t.verbs} ta grammatika mashqi` : ''} o'z vaqtida takrorlandi.` : t.learned ? `Bugun ${t.learned} ta yangi so'z o'rgandingiz.` : ''}
         onMore={() => router.replace('/session')} />
       {!counted ? (
         <View style={{ backgroundColor: colors.forest, borderRadius: 30, padding: 22, alignItems: 'center', gap: 12 }}>

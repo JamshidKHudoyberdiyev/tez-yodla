@@ -8,12 +8,13 @@ import { TodayCard, TopicHero } from '@/components/TopicDash';
 import { shuffle } from '@/lib/drill';
 import { useStore } from '@/lib/store';
 import { colors, font } from '@/lib/theme';
-import { searchVerbs, topicTasks, TOPICS, verbsOf, verbStats, verbStatus, type TopicId, type TopicTask } from '@/lib/verbs';
+import { searchVerbs, topicTasks, TOPICS, verbsOf, verbStats, verbStatus, type TopicId, type TopicTask, type VerbGroup } from '@/lib/verbs';
 
-const TINT = {
+/** Mavzu guruhi belgisi ranglari. colors mavzu almashganda joyida yangilanadi — shuning uchun har chizishda o'qiladi */
+const tintOf = (t: NonNullable<VerbGroup['tint']>): [string, string] => ({
   amber: [colors.amberSoft, colors.amber], blue: [colors.blueSoft, colors.blue], lime: [colors.limeSoft, colors.forestText],
   purple: [colors.purpleSoft, colors.inkSoft], peach: [colors.peach, colors.error],
-} as const;
+} as Record<string, [string, string]>)[t];
 
 /** «Noto'g'ri fe'llar», «Sifat darajalari» (?t=adj) yoki «Phrasal verbs» (?t=pv) bo'limi: dashbord (halqa, bugungi vazifa), guruhlar | hammasi, qidiruv */
 export default function VerbsHub() {
@@ -103,8 +104,8 @@ export default function VerbsHub() {
                     style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 76, paddingVertical: 12, paddingLeft: 14, paddingRight: 16, borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider, opacity: pressed ? 0.7 : 1 })}>
                     {/* Mavzu guruhi: rangli belgi; boshqalarda ixcham yorliq «A‑B‑B», «+er»; to'liq yopilganda — to'q yashil */}
                     {g.icon ? (
-                      <View style={{ width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: done === list.length ? colors.forest : TINT[g.tint ?? 'lime'][0] }}>
-                        <Feather name={g.icon} size={20} color={done === list.length ? colors.lime : TINT[g.tint ?? 'lime'][1]} />
+                      <View style={{ width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: done === list.length ? colors.forest : tintOf(g.tint ?? 'lime')[0] }}>
+                        <Feather name={g.icon} size={20} color={done === list.length ? colors.lime : tintOf(g.tint ?? 'lime')[1]} />
                       </View>
                     ) : <View style={{ minWidth: 52, height: 30, paddingHorizontal: 8, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
                       backgroundColor: done === list.length ? colors.forest : colors.limeSoft }}>

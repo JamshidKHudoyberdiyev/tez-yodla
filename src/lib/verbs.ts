@@ -432,7 +432,8 @@ export function uzDegrees(v: Verb): [string, string, string] {
 
 /** Xato bo'lganda: qaysi qoida va shu guruhdan 2–3 ta misol */
 export function whyOf(v: Verb): { badge: string; title: string; rule: string; examples: string[] } {
-  const g = groupById(v.group)!;
+  const g = groupById(v.group);
+  if (!g) return { badge: v.base, title: v.base, rule: '', examples: [] };
   const others = verbsOf(v.group).filter((x) => x.key !== v.key);
   if (v.topic === 'pr') {
     const note = prInfo(v).note;

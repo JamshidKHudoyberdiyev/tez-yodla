@@ -52,7 +52,11 @@ export default function VerbSession() {
 
   const steps = useMemo<Step[]>(() => {
     // Predloglar: tanishish → rasm → so'z (joy) → so'z → rasm (joy) → gapda tanlash
-    if (verbs[0]?.topic === 'pr') return [...(mode === 'learn' ? (['learn', 'scene', 'pick'] as Step[]) : (['scene'] as Step[])), 'pfill'];
+    if (verbs[0]?.topic === 'pr') {
+      // Rasmli predlog bo'lmasa — rasm qadamlari tushib qoladi (aks holda birinchi qadam bo'sh ekran bo'lardi)
+      const pics: Step[] = verbs.some((v) => sceneOf(v)) ? (mode === 'learn' ? ['scene', 'pick'] : ['scene']) : [];
+      return [...(mode === 'learn' ? (['learn'] as Step[]) : []), ...pics, 'pfill'];
+    }
     // Phrasal verbs: tanishish → kichik so'zni tanlash → gaplar → tarjimadan yozish
     if (verbs[0]?.topic === 'pv') return [...(mode === 'learn' ? (['learn'] as Step[]) : []), 'particle', 'fill', 'recall'];
     const pair = verbs.some((v) => pairOf(v));
@@ -152,7 +156,7 @@ export default function VerbSession() {
       if (ok) setRetryOk([...retryOk, rv.key]);
       if (retryIdx + 1 < list.length) setRetryIdx(retryIdx + 1); else setDone(true);
     };
-    if (rv.topic === 'pr') return <PrepFillStep key={`retry-${rv.key}`} verb={rv} header={rHeader} onDone={retryDone} pick={1} />;
+    if (rv.topic === 'pr') return <PrepFillStep key={`retry-${rv.key}`} verb={rv} header={rHeader} onDone={retryDone} pick={mode === 'learn' ? 1 : 0} />;
     return rv.topic === 'pv'
       ? <RecallStep key={`retry-${rv.key}`} verb={rv} header={rHeader} onDone={retryDone} />
       : <WriteStep key={`retry-${rv.key}`} verb={rv} header={rHeader} onDone={retryDone} />;
