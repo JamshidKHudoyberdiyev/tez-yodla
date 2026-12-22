@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Button, Group, Screen, T } from '@/components/ui';
+import { Mascot } from '@/components/Mascot';
 import type { Word } from '@/data/words';
 import { shuffle } from '@/lib/drill';
 import { learnedOn } from '@/lib/plan';
@@ -34,9 +35,7 @@ export default function Evening() {
       <Screen footer={<Button title={total ? 'Yaxshi tunlar' : 'Bosh sahifaga'} onPress={leave} />}>
         <Header onClose={leave} progress={1} label="Kechki mustahkamlash" />
         <View style={{ backgroundColor: colors.night, borderRadius: 30, padding: 22, alignItems: 'center', gap: 8 }}>
-          <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' }}>
-            <Feather name="moon" size={30} color="#FFFFFF" />
-          </View>
+          <Mascot pose="sleep" height={110} />
           <T w="extrabold" size={26} color="#FFFFFF" style={{ textAlign: 'center' }} accessibilityRole="header">
             {total ? `${total - missed.length} / ${total} esda qoldi` : "Bugun yangi so'z o'rganilmagan"}
           </T>

@@ -289,6 +289,36 @@ export function VerbRow({ verb, status, onPress, first: isFirst }: { verb: Verb;
   );
 }
 
+/** Shaklning ohangdosh qismi yashil: bl·ew, sp·o·ke */
+function Marked({ text, re, size }: { text: string; re?: RegExp; size: number }) {
+  const m = re ? text.match(re) : null;
+  if (!m || m.index === undefined) return <T w="extrabold" size={size} numberOfLines={1}>{text}</T>;
+  return (
+    <T w="extrabold" size={size} numberOfLines={1}>{text.slice(0, m.index)}<T w="extrabold" size={size} color={colors.forestText}>{m[0]}</T>{text.slice(m.index + m[0].length)}</T>
+  );
+}
+
+/** Guruh sahifasidagi qator: uch shakl ustunlarda, ohangdosh qismi ajratilgan; ostida tarjima */
+export function SoundRow({ verb, status, onPress, first: isFirst, past, part }: { verb: Verb; status: VerbStatus; onPress: () => void; first?: boolean; past?: RegExp; part?: RegExp }) {
+  const st = status === 'learned' ? "o'rganildi" : status === 'learning' ? "o'rganilmoqda" : 'yangi';
+  const forms = [verb.base, verb.base === 'be' ? verb.past : first(verb.past), first(verb.part)];
+  // Uchala ustun bir xil o'lchamda, eng uzuniga qarab (understood ham sig'sin)
+  const size = fitFont(forms.reduce((a, b) => (b.length > a.length ? b : a)), 17, 100 + (Dimensions.get('window').width - 100) * 0.68, 1, 0.75);
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${forms.join(', ')} — ${verb.uz}. ${st}`} onPress={onPress}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, paddingVertical: 8, paddingLeft: 16, paddingRight: 12, borderTopWidth: isFirst ? 0 : 1, borderTopColor: colors.divider, opacity: pressed ? 0.7 : 1 })}>
+      <StatusDot status={status} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          {forms.map((f, i) => <View key={i} style={{ flex: 1, minWidth: 0 }}><Marked text={f} re={i === 1 ? past : i === 2 ? part : undefined} size={size} /></View>)}
+        </View>
+        <T size={13} color={colors.muted} numberOfLines={1}>{verb.uz}</T>
+      </View>
+      <Feather name="chevron-right" size={17} color={colors.faint} />
+    </Pressable>
+  );
+}
+
 /** Rangli qator (bosh sahifadagi Takrorlash / Xatolarim kabi) */
 export function TintRow({ icon, tint, accent, title, sub, onPress }: { icon: IconName; tint: string; accent: string; title: string; sub: string; onPress: () => void }) {
   return (

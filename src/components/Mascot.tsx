@@ -2,7 +2,8 @@ import { Image, ImageStyle, StyleProp } from 'react-native';
 
 /**
  * Irbis — ilova qahramoni (qor qoploni bolasi, sariq sharf). ChatGPT chizgan, shaffof fonli 640 px WebP.
- * wave — salom; party — bayram; think — o'ylaydi; cheer — dalda; point — ko'rsatadi; sleep — uxlaydi.
+ * wave — salom; party — bayram; think — o'ylaydi; cheer — dalda; point — ko'rsatadi; sleep — uxlaydi;
+ * trophy — kubok (xatosiz yakun); jump — sakraydi (yakun).
  */
 const POSES = {
   wave: { src: require('../../assets/mascot/irbis-wave.webp'), w: 549, h: 640 },
@@ -10,6 +11,8 @@ const POSES = {
   think: { src: require('../../assets/mascot/irbis-think.webp'), w: 407, h: 640 },
   cheer: { src: require('../../assets/mascot/irbis-cheer.webp'), w: 465, h: 640 },
   point: { src: require('../../assets/mascot/irbis-point.webp'), w: 584, h: 640 },
+  trophy: { src: require('../../assets/mascot/irbis-trophy.webp'), w: 494, h: 640 },
+  jump: { src: require('../../assets/mascot/irbis-jump.webp'), w: 622, h: 640 },
   sleep: { src: require('../../assets/mascot/irbis-sleep.webp'), w: 640, h: 517 },
 } as const;
 

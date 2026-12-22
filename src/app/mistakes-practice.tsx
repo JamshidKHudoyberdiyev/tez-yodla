@@ -1,8 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
+import { HappyIrbis } from '@/components/Cheer';
 import { Button, Screen, T } from '@/components/ui';
-import { Feather } from '@expo/vector-icons';
 import { deckById, type Word } from '@/data/words';
 import { cardOf, cardsByWord, DECK_PRACTICE_SIZE } from '@/lib/decks';
 import { MISTAKE_PRACTICE_SIZE, mistakeList } from '@/lib/mistakes';
@@ -64,8 +64,8 @@ export default function MistakesPractice() {
     const n = cleared.current.size;
     return (
       <Screen footer={<Button title="Tugatish" onPress={leave} />}>
-        <View style={{ alignItems: 'center', gap: 12, paddingTop: 80 }}>
-          <View style={{ width: 96, height: 96, borderRadius: 32, backgroundColor: colors.limeSoft, alignItems: 'center', justifyContent: 'center' }}><Feather name="check" size={48} color={colors.forestText} /></View>
+        <View style={{ alignItems: 'center', gap: 12, paddingTop: 48 }}>
+          <HappyIrbis perfect={!mistakes.current.size} height={170} confetti={!!list.length} />
           <T w="extrabold" size={26} style={{ textAlign: 'center' }}>{list.length ? 'Mashq tugadi!' : deck ? "Takrorlash uchun so'z yo'q" : "Xato yo'q — zo'r!"}</T>
           {deck && list.length ? (
             <T size={15} color={colors.muted} style={{ textAlign: 'center' }}>

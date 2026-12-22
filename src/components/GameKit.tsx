@@ -2,8 +2,8 @@ import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { ReactNode, useMemo } from 'react';
 import { Pressable, View } from 'react-native';
-import { DuoIcon, Plant, type DuoName } from '@/components/Art';
-import { Confetti, Pop } from '@/components/Motion';
+import { DuoIcon, type DuoName } from '@/components/Art';
+import { HappyIrbis } from '@/components/Cheer';
 import { Button, RoundIconButton, Screen, T } from '@/components/ui';
 import type { Word } from '@/data/words';
 import { useStore } from '@/lib/store';
@@ -70,14 +70,7 @@ export function GameResult({ title, value, unit, sub, record, best, mistakes, on
       </>
     }>
       <View style={{ alignItems: 'center', gap: 6, marginTop: 24 }}>
-        <View style={{ width: 160, height: 140, alignItems: 'center', justifyContent: 'center' }}>
-          {record ? <Confetti trigger spread={110} /> : null}
-          <Pop from={0.4}>
-            <View style={{ width: 120, height: 120, borderRadius: 40, backgroundColor: record ? colors.peach : colors.limeSoft, alignItems: 'center', justifyContent: 'center' }}>
-              <Plant stage={record ? 5 : 3} size={96} />
-            </View>
-          </Pop>
-        </View>
+        <HappyIrbis perfect={record || !mistakes.length} tough={typeof value === 'number' && mistakes.length > value} height={160} />
         <T w="bold" size={13} color={colors.muted} style={{ letterSpacing: 1, textTransform: 'uppercase' }}>{title}</T>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
           <T w="extrabold" size={64} style={{ lineHeight: 72, letterSpacing: -2 }}>{value}</T>

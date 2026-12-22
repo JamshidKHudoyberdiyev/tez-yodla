@@ -3,6 +3,7 @@ import { IRREGULAR } from '../data/irregular';
 import { PARTICLE_RULE, PHRASAL, PV_EXAMPLES, PV_NOT, PV_REL, type PvGroupId } from '../data/phrasal';
 import { PR_EXAMPLES, PREPS, type PrGroupId, type PrScene } from '../data/prepositions';
 import { VERB_EXAMPLES } from '../data/verbExamples';
+import { VERB_NEG } from '../data/verbNeg';
 import { isDue, normalize, type Card } from './srs';
 
 /**
@@ -11,7 +12,7 @@ import { isDue, normalize, type Card } from './srs';
  */
 
 export type TopicId = 'verbs' | 'adj' | 'pv' | 'pr';
-export type GroupId = 'aaa' | 'ought' | 'aba' | 'td' | 'abb' | 'abc' | 'n' | AdjGroupId | PvGroupId | PrGroupId;
+export type GroupId = 'top' | 'aaa' | 'ought' | 'aba' | 'td' | 'abb' | 'abc' | 'n' | AdjGroupId | PvGroupId | PrGroupId;
 export type Letter = 'A' | 'B' | 'C';
 
 export interface Verb {
@@ -40,7 +41,7 @@ export interface VerbGroup {
   /** Ro'yxatdagi namuna */
   sample: string;
   /** Mavzu guruhlarida: belgi (Feather) va rang — yorliq o'rniga */
-  icon?: 'sun' | 'home' | 'navigation' | 'calendar' | 'heart';
+  icon?: 'star' | 'sun' | 'home' | 'navigation' | 'calendar' | 'heart';
   tint?: 'amber' | 'blue' | 'lime' | 'purple' | 'peach';
 }
 
@@ -56,6 +57,10 @@ const VERB_GROUP_LIST: Omit<VerbGroup, 'topic'>[] = [
 ];
 
 export const GROUPS: VerbGroup[] = VERB_GROUP_LIST.map((g) => ({ ...g, topic: 'verbs' }));
+
+/** Eng ko'p ishlatiladigan 20 ta fe'l (ko'p ishlatilishi tartibida): yangi foydalanuvchi shulardan boshlaydi. Har biri o'z guruhida ham turadi. */
+export const TOP_VERBS = ['be', 'have', 'do', 'go', 'say', 'get', 'make', 'know', 'think', 'take', 'see', 'come', 'give', 'find', 'tell', 'feel', 'leave', 'put', 'keep', 'let'];
+export const TOP_GROUP: VerbGroup = { id: 'top', topic: 'verbs', sample: 'go', icon: 'star', tint: 'lime', title: 'Eng kerakli 20 ta', rule: "Har kuni eng ko'p ishlatiladigan fe'llar. Shulardan boshlang." };
 
 export const ADJ_GROUPS: VerbGroup[] = [
   { id: 'adj-irr', topic: 'adj', sample: 'good', badge: '!', title: "Noto'g'rilar", rule: "Bu sifatlar qoidaga bo'ysunmaydi: \u2011er / \u2011est qo'shilmaydi, shakli butunlay o'zgaradi." },
@@ -117,8 +122,69 @@ const ALL = [...VERBS, ...ADJS, ...PVS, ...PRS];
 const BY_KEY = new Map(ALL.map((v) => [v.key, v]));
 /** Kalit bo'yicha (fe'l: «buy», sifat: «adj:good», ibora: «pv:give up») */
 export const verbByBase = (key: string) => BY_KEY.get(key);
-export const groupById = (id: string) => [...GROUPS, ...ADJ_GROUPS, ...PV_GROUPS, ...PR_GROUPS].find((g) => g.id === id);
-export const verbsOf = (id: GroupId) => ALL.filter((v) => v.group === id);
+export const groupById = (id: string) => [TOP_GROUP, ...GROUPS, ...ADJ_GROUPS, ...PV_GROUPS, ...PR_GROUPS].find((g) => g.id === id);
+
+/** Guruh ichidagi bo'lak: shakllari bir xil ohangda o'zgaradigan fe'llar (blew, knew, grew) */
+export interface SoundSet {
+  title: string;
+  /** Kichik eslatma (o'qilishi boshqacha bo'lsa) */
+  note?: string;
+  bases: string[];
+  /** Rang bilan ajratiladigan joy: o'tgan shaklda va III shaklda */
+  past?: RegExp;
+  part?: RegExp;
+}
+
+const SOUNDS: Partial<Record<GroupId, SoundSet[]>> = {
+  ought: [{ title: '', bases: [], past: /(ought|aught)$/, part: /(ought|aught)$/ }],
+  td: [
+    { title: '-ept, -elt, -eft', bases: ['keep', 'sleep', 'feel', 'mean', 'dream', 'leave'], past: /e[a-z]*t$/, part: /e[a-z]*t$/ },
+    { title: '-d → -t', bases: ['send', 'spend', 'lend', 'build'], past: /t$/, part: /t$/ },
+    { title: '-aid', note: "said — /sed/ deb o'qiladi", bases: ['pay', 'lay', 'say'], past: /aid$/, part: /aid$/ },
+    { title: '-ed, -et', bases: ['feed', 'lead', 'meet'], past: /e[dt]$/, part: /e[dt]$/ },
+    { title: '-ot', bases: ['get', 'shoot'], past: /ot$/, part: /ot$/ },
+    { title: '-rnt', bases: ['burn', 'learn'], past: /rnt$/, part: /rnt$/ },
+  ],
+  abb: [
+    { title: '-old', bases: ['sell', 'tell'], past: /old$/, part: /old$/ },
+    { title: '-ood', bases: ['stand', 'understand'], past: /ood$/, part: /ood$/ },
+    { title: '-ung, -ug', bases: ['hang', 'dig'], past: /u[ng]+$/, part: /u[ng]+$/ },
+  ],
+  abc: [{ title: 'i → a → u', bases: ['begin', 'drink', 'ring', 'sing', 'sink', 'swim'], past: /a/, part: /u/ }],
+  n: [
+    { title: '-ew, -own', bases: ['blow', 'know', 'grow', 'throw', 'fly', 'draw'], past: /ew$/, part: /(own|awn)$/ },
+    { title: '-o-, -en', bases: ['speak', 'break', 'steal', 'choose', 'freeze', 'wake', 'forget'], past: /o(?=[klszt]e?$)/, part: /en$/ },
+    { title: 'i → o, -en', bases: ['drive', 'ride', 'rise', 'write'], past: /o(?=[a-z]e$)/, part: /en$/ },
+    { title: '-ook, -aken', bases: ['take', 'shake'], past: /ook$/, part: /aken$/ },
+    { title: '-ave, -iven', bases: ['give', 'forgive'], past: /ave$/, part: /iven$/ },
+    { title: '-ore, -orn', bases: ['wear', 'tear'], past: /ore$/, part: /orn$/ },
+  ],
+};
+/** Hech qaysi bo'lakka tushmaganlar */
+const REST = 'Boshqalari';
+
+export interface Section { title: string; note?: string; verbs: Verb[]; past?: RegExp; part?: RegExp }
+
+/** Guruhni ohangdosh bo'laklarga ajratish; bo'laksiz guruh — bitta nomsiz bo'lak */
+export function sectionsOf(id: GroupId): Section[] {
+  const all = id === 'top' ? TOP_VERBS.map((b) => BY_KEY.get(b)!) : ALL.filter((v) => v.group === id);
+  const sets = SOUNDS[id];
+  if (!sets) return [{ title: '', verbs: all }];
+  if (!sets[0].bases.length) return [{ ...sets[0], verbs: all }];
+  const used = new Set(sets.flatMap((s) => s.bases));
+  const rest = all.filter((v) => !used.has(v.base));
+  return [...sets.map((s) => ({ ...s, verbs: s.bases.map((b) => BY_KEY.get(b)!) })), ...(rest.length ? [{ title: REST, verbs: rest }] : [])];
+}
+
+/** Guruhdagi fe'llar; ohangdoshlar yonma-yon (o'rganish ham shu tartibda boradi) */
+const LISTS = new Map<GroupId, Verb[]>();
+export function verbsOf(id: GroupId): Verb[] {
+  let list = LISTS.get(id);
+  if (!list) { list = sectionsOf(id).flatMap((s) => s.verbs); LISTS.set(id, list); }
+  return list;
+}
+/** Shu fe'lning ohangdoshlari (bo'lmasa — butun guruh) */
+const matesOf = (v: Verb) => sectionsOf(v.group).find((s) => s.title !== REST && s.verbs.includes(v))?.verbs ?? verbsOf(v.group);
 
 export const FORM_LABELS = ['HOZIR', "O'TGAN", 'III SHAKL'] as const;
 
@@ -146,7 +212,7 @@ export interface Topic {
 
 export const TOPICS: Record<TopicId, Topic> = {
   verbs: {
-    id: 'verbs', title: "Noto'g'ri fe'llar", unit: "fe'l", labels: FORM_LABELS, items: VERBS, groups: GROUPS,
+    id: 'verbs', title: "Noto'g'ri fe'llar", unit: "fe'l", labels: FORM_LABELS, items: VERBS, groups: [TOP_GROUP, ...GROUPS],
     newLabel: "YANGI FE'L", pastStep: "O'tgan shakl", pastPrompt: "O'TGAN SHAKLINI YOZING", writePrompt: 'SHAKLLARINI YOZING',
     pairStep: 'Juftlik', pairPrompt: 'CHALKASH JUFTLIK', search: "Fe'l yoki tarjima qidiring", plural: "Fe'llar",
   },
@@ -268,6 +334,56 @@ export function pairOf(v: Verb): VerbPair | null {
   }
   return null;
 }
+
+/** «To'g'ri shaklni tanlang» mashqi: ishora so'z (didn't / yesterday / have) qaysi shakl kerakligini bildiradi */
+export type FormKind = 'did' | 'past' | 'part';
+export interface FormTask {
+  kind: FormKind;
+  sentence: VerbSentence;
+  /** Gapdagi ishora so'z («didn't») — ostiga chiziladi */
+  cue: string;
+  answer: string;
+  options: string[];
+  /** Xato bo'lganda uch qatorli jadval: ishora → shakl, gap */
+  table: { kind: FormKind; cue: string; form: string; text: string }[];
+}
+
+const CUES: Record<FormKind, RegExp> = {
+  did: /\bdid(n't)?\b/i,
+  past: /\b(yesterday('s)?|last (night|week|weekend|month|year|summer|winter|sunday)|an hour ago|this morning)\b/i,
+  part: /\b(have|has)(n't)?\b/i,
+};
+const cueIn = (s: VerbSentence, k: FormKind) => (s.before.match(CUES[k]) ?? s.after.match(CUES[k]))?.[0] ?? '';
+
+function negOf(v: Verb): VerbSentence | null {
+  const m = /^(.*?)\*(.+?)\*(.*)$/.exec(VERB_NEG[v.base]?.[0] ?? '');
+  return m ? { form: 0, word: m[2], before: m[1], after: m[3], text: m[1] + m[2] + m[3], uz: VERB_NEG[v.base][1] } : null;
+}
+
+/** Fe'l uchun mashq; uchala shakli bir xil fe'llar va «be» uchun — null. `pick` — navbat: did → past → part */
+export function formTask(v: Verb, pick = 0): FormTask | null {
+  if (v.topic !== 'verbs') return null;
+  const neg = negOf(v);
+  const [, past, part] = sentencesOf(v);
+  if (!neg || !past || !part) return null;
+  const by: Record<FormKind, VerbSentence> = { did: neg, past, part };
+  const order: FormKind[] = ['did', 'past', 'part'];
+  // O'tgan zamonga ishora (yesterday…) bo'lmagan gap berilmaydi: javob bir ma'noli bo'lsin
+  const kind = [order[pick % 3], 'did' as FormKind].find((k) => cueIn(by[k], k))!;
+  const sentence = by[kind];
+  const forms = [v.base, kind === 'past' ? past.word : first(v.past), kind === 'part' ? part.word : first(v.part)];
+  const full = [v.base, ...v.past.split('/'), ...v.part.split('/')];
+  // burnt / burned — ikkalasi ham to'g'ri bo'lsa, bittasi qoladi
+  const valid = kind === 'did' ? [v.base] : (kind === 'past' ? v.past : v.part).split('/');
+  const uniq = [...new Set(forms)].filter((f) => f === sentence.word || !valid.includes(f));
+  const reg = regularOf(v.base);
+  if (uniq.length < 3) uniq.push(full.includes(reg) ? ingOf(v.base) : reg);
+  const row = (k: FormKind) => ({ kind: k, cue: k === 'did' ? 'did, didn\'t' : k === 'part' ? 'have, has' : (cueIn(past, 'past') || "o'tgan vaqt").toLowerCase(), form: by[k].word, text: by[k].text });
+  return { kind, sentence, cue: cueIn(sentence, kind), answer: sentence.word, options: uniq, table: order.map(row) };
+}
+
+/** Juftlikdagi ikkinchi shakl shu fe'lning o'ziniki (drank / drunk) — buni «To'g'ri shaklni tanlang» mashqi ham o'rgatadi */
+export const ownPair = (v: Verb) => v.topic === 'verbs' && pairOf(v)?.otherNote === 'III shakl';
 
 /** Gaplarni to'ldirish uchun so'zlar: 3 ta javob + 1–2 chalg'ituvchi */
 export function chipsOf(v: Verb): string[] {
@@ -434,7 +550,7 @@ export function uzDegrees(v: Verb): [string, string, string] {
 export function whyOf(v: Verb): { badge: string; title: string; rule: string; examples: string[] } {
   const g = groupById(v.group);
   if (!g) return { badge: v.base, title: v.base, rule: '', examples: [] };
-  const others = verbsOf(v.group).filter((x) => x.key !== v.key);
+  const others = (v.topic === 'verbs' ? matesOf(v) : verbsOf(v.group)).filter((x) => x.key !== v.key);
   if (v.topic === 'pr') {
     const note = prInfo(v).note;
     return { badge: v.base, title: `${v.base} — ${v.uz}`, rule: note || g.rule, examples: [] };

@@ -20,8 +20,12 @@ const light = {
   lime: '#B6E44E',
   limeInk: '#14301A',
   limeSoft: '#E6F4CC',
+  /** Ajratilgan qator foni (limeSoft'dan ochroq) */
+  limeWash: '#F5FBE8',
   onForestSoft: '#D9EBCB',
   amber: '#8F4A12',
+  /** Gapdagi ishora so'z chizig'i */
+  cue: '#F2B84B',
   amberSoft: '#F6EAD7',
   amberLine: '#EEDDC3',
   amberBg: '#FBF4E8',
@@ -78,8 +82,10 @@ const dark: Palette = {
   lime: '#B6E44E',
   limeInk: '#14301A',
   limeSoft: '#22361F',
+  limeWash: '#1C2A1B',
   onForestSoft: '#CFE3C0',
   amber: '#F0A35E',
+  cue: '#F2B84B',
   amberSoft: '#3A2A1B',
   amberLine: '#4A3622',
   amberBg: '#261E16',

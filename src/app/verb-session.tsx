@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Plant } from '@/components/Art';
+import { CheerCard } from '@/components/Cheer';
 import { Confetti } from '@/components/Motion';
 import { Flame } from '@/components/Streak';
 import { StreakResult } from '@/components/StreakResult';
@@ -12,19 +13,19 @@ import { MILESTONES, type StreakInfo } from '@/lib/streak';
 import { Button, Group, RoundIconButton, Screen, SectionLabel, T } from '@/components/ui';
 import { FormsLine } from '@/components/VerbParts';
 import { PrepFillStep, PrepLearnStep, PrepPickStep, PrepSceneStep } from '@/components/PrepSteps';
-import { FillStep, LearnStep, PairStep, ParticleStep, PastStep, RecallStep, WriteStep } from '@/components/VerbSteps';
+import { FillStep, FormStep, LearnStep, PairStep, ParticleStep, PastStep, RecallStep, WriteStep } from '@/components/VerbSteps';
 import { GROUP_SIZE, isDue } from '@/lib/srs';
 import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
-import { pairOf, sceneOf, TOPICS, verbByBase, verbsOf, verbStatus, type TopicId, type Verb } from '@/lib/verbs';
+import { formTask, ownPair, pairOf, sceneOf, TOPICS, verbByBase, verbsOf, verbStatus, type TopicId, type Verb } from '@/lib/verbs';
 
 type Mode = 'learn' | 'review' | 'hard' | 'practice';
-type Step = 'learn' | 'past' | 'fill' | 'pair' | 'write' | 'particle' | 'recall' | 'scene' | 'pick' | 'pfill';
+type Step = 'learn' | 'past' | 'fill' | 'form' | 'pair' | 'write' | 'particle' | 'recall' | 'scene' | 'pick' | 'pfill';
 
 /**
  * Noto'g'ri fe'llar / sifat darajalari mashg'uloti (fe'l yoki sifat — elementning o'zidan aniqlanadi).
- * O'rganish: Tanishish → O'tgan shakl (yozish) → Gaplar → Juftlik (chalkash juftligi bo'lsa) → Yozish.
- * Takrorlash / Qiyinlar / Mashq: Gaplar → Juftlik → Yozish.
+ * O'rganish: Tanishish → O'tgan shakl (yozish) → Gaplar → To'g'ri shakl (didn't go) → Juftlik (chalkash juftligi bo'lsa) → Yozish.
+ * Takrorlash / Qiyinlar / Mashq: Gaplar → To'g'ri shakl → Juftlik → Yozish.
  * Oxirida xato qilinganlar bo'lsa — «Yana bir urinish» raundi (faqat ular, yozish orqali; jadvalga ta'sir qilmaydi).
  */
 export default function VerbSession() {
@@ -59,8 +60,9 @@ export default function VerbSession() {
     }
     // Phrasal verbs: tanishish → kichik so'zni tanlash → gaplar → tarjimadan yozish
     if (verbs[0]?.topic === 'pv') return [...(mode === 'learn' ? (['learn'] as Step[]) : []), 'particle', 'fill', 'recall'];
-    const pair = verbs.some((v) => pairOf(v));
-    return [...(mode === 'learn' ? (['learn', 'past'] as Step[]) : []), 'fill', ...(pair ? (['pair'] as Step[]) : []), 'write'];
+    const pair = verbs.some((v) => pairOf(v) && !ownPair(v));
+    const form = verbs.some((v) => formTask(v));
+    return [...(mode === 'learn' ? (['learn', 'past'] as Step[]) : []), 'fill', ...(form ? (['form'] as Step[]) : []), ...(pair ? (['pair'] as Step[]) : []), 'write'];
   }, [verbs, mode]);
 
   const [stepIdx, setStepIdx] = useState(0);
@@ -77,7 +79,7 @@ export default function VerbSession() {
   const [run, setRun] = useState(0);
 
   const step = steps[stepIdx];
-  const itemsFor = (s: Step, kn = known) => verbs.filter((v) => (s === 'learn' || !kn.includes(v.key)) && (s !== 'pair' || pairOf(v)) && ((s !== 'scene' && s !== 'pick') || !!sceneOf(v)));
+  const itemsFor = (s: Step, kn = known) => verbs.filter((v) => (s === 'learn' || !kn.includes(v.key)) && (s !== 'pair' || (pairOf(v) && !ownPair(v))) && (s !== 'form' || formTask(v)) && ((s !== 'scene' && s !== 'pick') || !!sceneOf(v)));
   const items = step ? itemsFor(step) : [];
   const verb = items[item];
 
@@ -130,7 +132,7 @@ export default function VerbSession() {
     </View>
   ) : null;
 
-  if (done) return <Done mode={mode} verbs={verbs} known={known} wrong={wrong} retryOk={retryOk} group={verbs[0].group} before={streakBefore.current} />;
+  if (done) return <Done mode={mode} verbs={verbs} known={known} wrong={wrong} retryOk={retryOk} group={p.group === 'top' ? 'top' : verbs[0].group} before={streakBefore.current} />;
 
   if (retry === 'offer') {
     const list = verbs.filter((v) => wrong.includes(v.key));
@@ -181,6 +183,8 @@ export default function VerbSession() {
   }
   if (step === 'past') return <PastStep key={key} verb={verb} header={headerC} onDone={answered} />;
   if (step === 'fill') return <FillStep key={key} verb={verb} header={headerC} onDone={answered} />;
+  // Navbat bilan: didn't → yesterday → have, javob taxmin qilinmasin
+  if (step === 'form') return <FormStep key={key} verb={verb} header={headerC} onDone={answered} pick={item} hint={item === 0} />;
   if (step === 'pair') return <PairStep key={key} verb={verb} header={headerC} onDone={answered} />;
   if (step === 'particle') return <ParticleStep key={key} verb={verb} header={headerC} onDone={answered} form={mode === 'learn' ? 0 : 1} />;
   if (step === 'recall') return <RecallStep key={key} verb={verb} header={headerC} onDone={answered} />;
@@ -235,6 +239,7 @@ function Done({ mode, verbs, known, wrong, retryOk, group, before }: { mode: Mod
   const tries = !wrong.length ? '' : ok > 0 ? `${ok} tasi birinchi urinishda${retryOk.length ? `, ${retryOk.length} tasi ikkinchisida` : ''}`
     : retryOk.length ? `${retryOk.length} tasi ikkinchi urinishda to'g'ri` : 'Xato qilinganlari tezroq qaytadi';
   const sub = allKnown ? 'Ular takrorlashda kam chiqadi' : tries || (mode === 'learn' ? 'Hammasi birinchi urinishda! Ertaga birinchi takrorlash' : 'Hammasi to\'g\'ri!');
+  const perfect = !allKnown && !wrong.length;
   const nextFive = () => router.replace({ pathname: '/verb-session', params: { mode: 'learn', group, k: String(Date.now()) } });
   const summary = allKnown ? '' : mode === 'learn' ? `Bugun ${learned.length} ta ${unit} o'rgandingiz.` : `${verbs.length} ta ${unit} mashq qilindi.`;
   return (
@@ -246,26 +251,29 @@ function Done({ mode, verbs, known, wrong, retryOk, group, before }: { mode: Mod
       </View>
     }>
       {counted ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 120, height: 1 }}><Confetti trigger spread={130} /></View> : null}
-      {counted ? null : <T w="extrabold" size={22} accessibilityRole="header">Mashg'ulot tugadi</T>}
-      <StreakResult counted={counted} first={counted && after.totalDays === 1} milestone={milestone} freezeGained={after.freezes > before.freezes}
+      {counted ? null : (
+        <CheerCard title={title} sub={sub} perfect={perfect} tough={wrong.length > 0 && ok <= 0 && !retryOk.length}>
+          {after.todayDone ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.12)', paddingHorizontal: 12, paddingVertical: 8, marginTop: 8 }}
+              accessibilityLabel={`${after.current} kunlik streak, bugun sanalgan`}>
+              <Flame size={24} />
+              <T size={14} color="#FFFFFF"><T w="extrabold" size={14} color="#FFFFFF">{after.current} kun</T>, bugun sanalgan</T>
+            </View>
+          ) : null}
+        </CheerCard>
+      )}
+      <StreakResult counted={counted} first={counted && after.totalDays === 1} milestone={milestone} freezeGained={after.freezes > before.freezes} perfect={perfect}
         info={after} before={before.current} today={today} summary={summary}
         onMore={more ? nextFive : () => router.replace('/session')} />
-      <View style={{ backgroundColor: colors.forest, borderRadius: 24, padding: 18, gap: 14 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+      {counted ? (
+        <View style={{ backgroundColor: colors.forest, borderRadius: 24, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <Plant stage={mode === 'learn' ? 0 : 2} size={60} />
           <View style={{ flex: 1 }}>
             <T w="extrabold" size={22} color="#FFFFFF">{title}</T>
             <T size={13.5} color={colors.onForestSoft}>{sub}</T>
           </View>
         </View>
-        {after.todayDone && !counted ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.12)', paddingHorizontal: 12, paddingVertical: 10 }}
-            accessibilityLabel={`${after.current} kunlik streak, bugun sanalgan`}>
-            <Flame size={26} />
-            <T size={14} color="#FFFFFF"><T w="extrabold" size={14} color="#FFFFFF">{after.current} kun</T> · bugun sanalgan</T>
-          </View>
-        ) : null}
-      </View>
+      ) : null}
       <SectionLabel>{TOPICS[verbs[0].topic].plural}</SectionLabel>
       <Group>
         {verbs.map((v, i) => {

@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { Share, View } from 'react-native';
+import { HappyIrbis } from '@/components/Cheer';
 import { Breathe, Pop, RollNumber } from '@/components/Motion';
 import { DayGoal, Flame, FreezeChip, WeekStrip } from '@/components/Streak';
 import { Button, T } from '@/components/ui';
@@ -11,9 +12,11 @@ import { colors } from '@/lib/theme';
  * Mashg'ulot oxirida streak natijasi (so'zlar va fe'llar mashqida bir xil):
  * kun sanaldi (+1), birinchi kun, marra (alohida medal + ulashish), muzlatish yoki «yana N ta».
  */
-export function StreakResult({ counted, first, milestone, freezeGained, info, before, today, summary, onMore, moreLabel }: {
+export function StreakResult({ counted, first, milestone, freezeGained, info, before, today, summary, onMore, moreLabel, perfect }: {
   counted: boolean; first: boolean; milestone: number | null; freezeGained: boolean; info: StreakInfo; before: number; today: number; summary: string;
   onMore: () => void;
+  /** Xatosiz tugadi — Irbis kubok ko'taradi */
+  perfect?: boolean;
   /** «Yana N ta» tugmasi matni (bo'lmasa — avtomatik) */
   moreLabel?: string;
 }) {
@@ -34,13 +37,15 @@ export function StreakResult({ counted, first, milestone, freezeGained, info, be
     );
   }
   if (!counted) return null; // bugun avvalroq sanalgan — qayta tabriklamaymiz
-  if (milestone) return <Milestone m={milestone} info={info} today={today} freezeGained={freezeGained} />;
+  if (milestone) return <Milestone m={milestone} info={info} today={today} freezeGained={freezeGained} perfect={perfect} />;
   return (
     <View style={{ alignItems: 'center', gap: 4, marginTop: 8 }}>
-      <View style={{ width: 180, height: 170, alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ position: 'absolute', width: 170, height: 170, borderRadius: 85, backgroundColor: colors.peach, opacity: 0.8 }} />
-        <Breathe delay={700}><Flame size={130} /></Breathe>
-        <Pop from={0} delay={500} style={{ position: 'absolute', right: 4, top: 18 }}>
+      {/* Irbis va olov yonma-yon: kun sanaldi */}
+      <View style={{ width: 250, height: 176, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center' }}>
+        <View style={{ position: 'absolute', width: 176, height: 176, borderRadius: 88, backgroundColor: colors.peach, opacity: 0.8 }} />
+        <HappyIrbis perfect={perfect} height={160} confetti={false} />
+        <View style={{ marginLeft: -22, marginBottom: 2 }}><Breathe delay={700}><Flame size={88} /></Breathe></View>
+        <Pop from={0} delay={500} style={{ position: 'absolute', right: 14, top: 30 }}>
           <View style={{ paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999, backgroundColor: colors.forest, transform: [{ rotate: '8deg' }] }}>
             <T w="extrabold" size={17} color={colors.lime}>+1</T>
           </View>
@@ -77,7 +82,7 @@ function FreezeLine({ n }: { n: number }) {
 }
 
 /** Marra (3, 7, 14, 30 … kun): medal, shu davr natijasi va ulashish */
-function Milestone({ m, info, today, freezeGained }: { m: number; info: StreakInfo; today: number; freezeGained: boolean }) {
+function Milestone({ m, info, today, freezeGained, perfect }: { m: number; info: StreakInfo; today: number; freezeGained: boolean; perfect?: boolean }) {
   const { state } = useStore();
   const since = today - m + 1;
   const sum = useMemo(() => {
@@ -102,7 +107,8 @@ function Milestone({ m, info, today, freezeGained }: { m: number; info: StreakIn
               <T w="extrabold" size={13} color={colors.lime} style={{ letterSpacing: 2 }}>KUN</T>
             </View>
           </View>
-          <View style={{ position: 'absolute', right: 4, bottom: 6 }}><Breathe delay={600}><Flame size={58} /></Breathe></View>
+          <View style={{ position: 'absolute', right: 0, bottom: 6 }}><Breathe delay={600}><Flame size={58} /></Breathe></View>
+          <View style={{ position: 'absolute', left: -46, bottom: -6 }}><HappyIrbis perfect={perfect} height={112} confetti={false} /></View>
         </View>
       </Pop>
       <T w="extrabold" size={27} accessibilityRole="header" style={{ marginTop: 8 }}>{label}lik odat!</T>

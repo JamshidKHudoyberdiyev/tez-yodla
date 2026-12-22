@@ -1,4 +1,4 @@
-import { adjWrong, ADJ_GROUPS, ADJS, sentenceCase, topicTasks, typedOk, uzDegrees, whyOf, chipsOf, chunksOf, first, formOk, GROUPS, groupOf, pairOf, searchVerbs, sentencesOf, verbByBase, VERBS, verbsOf, verbStats, verbStatus } from './verbs';
+import { formTask, ownPair, sectionsOf, TOP_VERBS, TOPICS, adjWrong, ADJ_GROUPS, ADJS, sentenceCase, topicTasks, typedOk, uzDegrees, whyOf, chipsOf, chunksOf, first, formOk, GROUPS, groupOf, pairOf, searchVerbs, sentencesOf, verbByBase, VERBS, verbsOf, verbStats, verbStatus } from './verbs';
 import { newCard } from './srs';
 
 describe('verbs', () => {
@@ -62,6 +62,54 @@ describe('verbs', () => {
   });
 });
 
+describe('eng kerakli 20 ta va ohangdoshlar', () => {
+  it("20 ta fe'l takrorlanmaydi, hammasi ro'yxatda va o'z guruhida qoladi", () => {
+    expect(new Set(TOP_VERBS).size).toBe(20);
+    expect(verbsOf('top').map((v) => v.base)).toEqual(TOP_VERBS);
+    expect(TOPICS.verbs.groups[0].id).toBe('top');
+    expect(TOPICS.verbs.groups.slice(1)).toEqual(GROUPS);
+    expect(verbByBase('go')?.group).toBe('abc');
+  });
+  it("bo'laklar guruhni to'liq va takrorsiz qamraydi, belgi har bir shaklga tushadi", () => {
+    for (const g of GROUPS) {
+      const all = VERBS.filter((v) => v.group === g.id).map((v) => v.key).sort();
+      expect(sectionsOf(g.id).flatMap((s) => s.verbs.map((v) => v.key)).sort()).toEqual(all);
+      expect(verbsOf(g.id)).toHaveLength(all.length);
+      for (const s of sectionsOf(g.id)) for (const v of s.verbs) {
+        if (s.past) expect([v.base, s.past.test(first(v.past))]).toEqual([v.base, true]);
+        if (s.part) expect([v.base, s.part.test(first(v.part))]).toEqual([v.base, true]);
+      }
+    }
+    expect(sectionsOf('n')[0].verbs.map((v) => v.base)).toEqual(['blow', 'know', 'grow', 'throw', 'fly', 'draw']);
+  });
+});
+
+describe("to'g'ri shaklni tanlash", () => {
+  it('uchala shakli bir xil bo\'lmagan har fe\'lda bor; javob bitta, ishora gapda', () => {
+    for (const v of VERBS) for (const pick of [0, 1, 2]) {
+      const t = formTask(v, pick);
+      if (v.group === 'aaa' || v.base === 'be') { expect(t).toBeNull(); continue; }
+      expect([v.base, !!t]).toEqual([v.base, true]);
+      const valid = t!.kind === 'did' ? [v.base] : (t!.kind === 'past' ? v.past : v.part).split('/');
+      expect([v.base, t!.options.length]).toEqual([v.base, 3]);
+      expect(new Set(t!.options).size).toBe(3);
+      expect([v.base, t!.options.filter((o) => valid.includes(o))]).toEqual([v.base, [t!.answer]]);
+      expect(t!.cue).not.toBe('');
+      expect(t!.sentence.before + t!.sentence.after).toContain(t!.cue);
+      expect(t!.table.map((r) => r.kind)).toEqual(['did', 'past', 'part']);
+    }
+  });
+  it('go: didn\'t go → yesterday went → has gone', () => {
+    const go = verbByBase('go')!;
+    expect(formTask(go, 0)).toMatchObject({ kind: 'did', cue: "didn't", answer: 'go' });
+    expect(formTask(go, 1)).toMatchObject({ kind: 'past', cue: 'yesterday', answer: 'went' });
+    expect(formTask(go, 2)).toMatchObject({ kind: 'part', cue: 'has', answer: 'gone' });
+    expect(formTask(verbByBase('adj:good')!)).toBeNull();
+    expect(ownPair(verbByBase('drink')!)).toBe(true);
+    expect(ownPair(verbByBase('buy')!)).toBe(false);
+  });
+});
+
 describe('sifat darajalari', () => {
   it('har bir sifatda 3 ta gap, belgilangan so\'z shu daraja', () => {
     for (const v of ADJS) {
@@ -101,11 +149,12 @@ describe('sifat darajalari', () => {
 
 describe('bugungi vazifa', () => {
   const c = (b: string, due: number, learnedOn = 90) => ({ ...newCard(b), state: 'review' as const, stage: 1, due, learnedOn });
-  it('yangi foydalanuvchi: faqat 5 ta yangi (birinchi guruhdan)', () => {
+  it('yangi foydalanuvchi: faqat 5 ta yangi (eng kerakli 20 tadan)', () => {
     const t = topicTasks('verbs', {}, {}, [], 100);
     expect(t.map((x) => x.id)).toEqual(['learn']);
     expect(t[0].done).toBe(false);
-    expect(t[0].group?.id).toBe('aaa');
+    expect(t[0].group?.id).toBe('top');
+    expect(t[0].sample).toEqual(['be', 'have', 'do']);
     expect(t[0].count).toBe(5);
   });
   it('takrorlash vaqti kelganda bajarilmagan, qolmasa bajarilgan', () => {

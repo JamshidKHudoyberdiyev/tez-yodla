@@ -1,14 +1,15 @@
 import { Feather } from '@expo/vector-icons';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { Dimensions, Pressable, TextInput, View } from 'react-native';
 import { buzz, Confetti } from '@/components/Motion';
 import { Button, Group, Screen, T } from '@/components/ui';
+import { Mascot } from '@/components/Mascot';
 import { fitFont, InlineExamples, Speaker, VerbExamples, VerbHead } from '@/components/VerbParts';
 import { shuffle } from '@/lib/drill';
 import { speakTts, speakTtsSequence, stopSpeech } from '@/lib/speech';
 import { useStore } from '@/lib/store';
 import { colors, font } from '@/lib/theme';
-import { chipsOf, first, formOk, formsOf, pairOf, particleTask, phraseOk, sentenceCase, sentencesOf, topicOf, typedOk, whyOf, type Verb } from '@/lib/verbs';
+import { chipsOf, first, formOk, formsOf, formTask, pairOf, particleTask, phraseOk, sentenceCase, sentencesOf, topicOf, typedOk, whyOf, type FormKind, type FormTask, type Verb } from '@/lib/verbs';
 
 /** Noto'g'ri fe'llar mashqlari: o'rganishda (verb-session) va umumiy takrorlashda (session) ishlatiladi. */
 
@@ -310,6 +311,111 @@ export function PairStep({ verb, header, onDone, prefix = '' }: { verb: Verb; he
           </Pressable>
         );
       })}
+    </Screen>
+  );
+}
+
+// ——— To'g'ri shaklni tanlash: didn't + go, yesterday + went, have + gone ———
+const FORM_RULE: Record<FormKind, (cue: string) => [title: string, sub: string]> = {
+  did: (cue) => [`${cue} bor joyda fe'l asl holiga qaytadi`, `O'tgan zamonni ${cue} o'zi bildiradi`],
+  past: (cue) => [`${cue} — o'tgan vaqt, fe'l o'tgan shaklda`, 'Ish tugagan va vaqti aytilgan'],
+  part: (cue) => [`${cue} bor joyda III shakl keladi`, 'Ish hozirgacha bo\'lgan, aniq vaqti aytilmagan'],
+};
+
+/** Gap bo'lagi so'zma-so'z (bo'sh katak bilan bir qatorda o'ralishi uchun); ishora so'z ostida sariq chiziq */
+function Cued({ text, cue }: { text: string; cue: string }) {
+  const at = cue ? text.indexOf(cue) : -1;
+  const words = (x: string, k: string) => x.split(/\s+/).filter(Boolean).map((w, i) => <T key={k + i} w="bold" size={23} style={{ lineHeight: 34 }}>{w}</T>);
+  if (at < 0) return <>{words(text, 'a')}</>;
+  return (
+    <>
+      {words(text.slice(0, at), 'a')}
+      <View style={{ borderBottomWidth: 3, borderBottomColor: colors.cue }}><T w="extrabold" size={23} style={{ lineHeight: 32 }}>{cue}{/^[.,!?]/.exec(text.slice(at + cue.length))?.[0] ?? ''}</T></View>
+      {words(text.slice(at + cue.length).replace(/^[.,!?]/, ''), 'b')}
+    </>
+  );
+}
+
+export function FormStep({ verb, header, onDone, pick = 0, hint }: { verb: Verb; header: ReactNode; onDone: (ok: boolean) => void; /** did → past → part navbati */ pick?: number; /** Irbis maslahati (birinchi savolda) */ hint?: boolean }) {
+  useStopOnLeave();
+  const task = useMemo<FormTask | null>(() => formTask(verb, pick), [verb, pick]);
+  const opts = useMemo(() => (task ? shuffle(task.options) : []), [task]);
+  const [sel, setSel] = useState<string | null>(null);
+  const [checked, setChecked] = useState(false);
+  if (!task) return null;
+  const s = task.sentence;
+  const result = checked ? sel === task.answer : null;
+  const [title, sub] = FORM_RULE[task.kind](task.cue.toLowerCase());
+  const check = () => {
+    if (!sel || checked) return;
+    setChecked(true);
+    buzz(sel === task.answer ? 'success' : 'light');
+    speakTts(s.text);
+  };
+  const footer = result === null ? <Button title="Tekshirish" disabled={!sel} onPress={check} /> : (
+    <>
+      {result ? <><Confetti trigger spread={40} /><Verdict ok sub={<T size={14} color={colors.inkSoft}>{title}</T>} /></> : (
+        <>
+          <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Mascot pose="point" height={88} style={{ marginLeft: -4, marginVertical: -4 }} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <T w="extrabold" size={18} style={{ lineHeight: 23 }}>{title}</T>
+              <T size={13.5} color={colors.inkSoft}>{sub}</T>
+            </View>
+          </View>
+          <View style={{ borderRadius: 18, overflow: 'hidden', backgroundColor: colors.surface }}>
+            {task.table.map((r, i) => (
+              <View key={r.kind} accessible style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingVertical: 6, paddingHorizontal: 12, borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider, backgroundColor: r.kind === task.kind ? colors.limeSoft : 'transparent' }}>
+                <T w="bold" size={13.5} color={colors.muted} style={{ width: 82 }}>{r.cue}</T>
+                <T w="extrabold" size={fitFont(r.form, 16.5, 284, 1, 0.75)} color={colors.forestText} style={{ width: 82 }} numberOfLines={1}>{r.form}</T>
+                <T size={13} color={colors.inkSoft} style={{ flex: 1, lineHeight: 17 }}>{r.text}</T>
+              </View>
+            ))}
+          </View>
+        </>
+      )}
+      <Button title="Davom etish" iconRight="arrow-right" onPress={() => onDone(!!result)} />
+    </>
+  );
+  return (
+    <Screen footer={footer} {...sheet(result)}>
+      {header}
+      <T w="extrabold" size={21} accessibilityRole="header">To'g'ri shaklni tanlang</T>
+      <View style={{ backgroundColor: colors.surface, borderRadius: 26, padding: 20, gap: 8 }}>
+        <T size={15.5} color={colors.muted}>{s.uz}</T>
+        <View accessible accessibilityLabel={`${s.before} ${checked ? task.answer : "bo'sh joy"} ${s.after}`} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 7, rowGap: 6 }}>
+          <Cued text={s.before} cue={task.cue} />
+          <View style={{ minWidth: 84, height: 40, paddingHorizontal: 13, borderRadius: 13, alignItems: 'center', justifyContent: 'center', borderWidth: checked ? 0 : 1.5, borderColor: sel ? colors.forest : colors.line, backgroundColor: checked ? colors.limeSoft : colors.surfaceMuted }}>
+            {checked || sel ? <T w="extrabold" size={21} color={checked ? colors.forestText : colors.ink}>{checked ? task.answer : sel}</T> : null}
+          </View>
+          <Cued text={s.after} cue={s.before.includes(task.cue) ? '' : task.cue} />
+        </View>
+      </View>
+      <View style={{ gap: 10 }} accessibilityRole="radiogroup">
+        {opts.map((o) => {
+          const isAns = o === task.answer;
+          const on = o === sel;
+          const good = checked && isAns;
+          const bad = checked && on && !isAns;
+          return (
+            <Pressable key={o} disabled={checked} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={good ? `${o}, to'g'ri` : bad ? `${o}, noto'g'ri` : o} onPress={() => setSel(o)}
+              style={({ pressed }) => ({ height: 60, borderRadius: 19, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', borderWidth: on || good ? 2.5 : 1.5,
+                borderColor: good ? colors.lime : bad ? colors.wrong : on ? colors.forest : colors.line, backgroundColor: good || (on && !checked) ? colors.limeSoft : bad ? colors.wrongSoft : colors.surface,
+                opacity: checked && !good && !bad ? 0.5 : pressed ? 0.85 : 1 })}>
+              <T w="extrabold" size={20} color={good ? colors.forestText : bad ? colors.wrongInk : colors.ink}>{o}</T>
+              {good || bad ? <Feather name={good ? 'check' : 'x'} size={19} color={good ? colors.forestText : colors.wrongInk} /> : null}
+            </Pressable>
+          );
+        })}
+      </View>
+      {hint && !checked && Dimensions.get('window').height >= 740 ? (
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6, marginTop: 6 }}>
+          <Mascot pose="think" height={116} />
+          <View style={{ flex: 1, backgroundColor: colors.surface, borderRadius: 20, borderBottomLeftRadius: 5, padding: 14, marginBottom: 26 }}>
+            <T w="bold" size={15} style={{ lineHeight: 21 }}>Chizilgan so'zga qarang, u javobga ishora qiladi.</T>
+          </View>
+        </View>
+      ) : null}
     </Screen>
   );
 }

@@ -82,7 +82,7 @@ export default function VerbsHub() {
         )
       ) : (
         <>
-          <TopicHero total={ITEMS.length} unit={topic.unit} st={st} mascot={topic.id === 'pr' || topic.id === 'pv'} />
+          <TopicHero total={ITEMS.length} unit={topic.unit} st={st} mascot={topic.id !== 'adj'} />
           <TodayCard unit={topic.unit} tasks={tasks} onRun={run} onExtra={extra} />
 
           <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 4, marginHorizontal: 4 }}>
@@ -101,13 +101,13 @@ export default function VerbsHub() {
                 return (
                   <Pressable key={g.id} accessibilityRole="button" accessibilityLabel={`${g.title}: ${list.length} ta ${topic.unit}, ${done} tasi o'rganildi`}
                     onPress={() => router.push({ pathname: '/verbs/group/[id]', params: { id: g.id } })}
-                    style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 76, paddingVertical: 12, paddingLeft: 14, paddingRight: 16, borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider, opacity: pressed ? 0.7 : 1 })}>
+                    style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 76, paddingVertical: 12, paddingLeft: 14, paddingRight: 16, borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider, backgroundColor: g.id === 'top' ? colors.limeWash : 'transparent', opacity: pressed ? 0.7 : 1 })}>
                     {/* Mavzu guruhi: rangli belgi; boshqalarda ixcham yorliq «A‑B‑B», «+er»; to'liq yopilganda — to'q yashil */}
                     {g.icon ? (
-                      <View style={{ width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: done === list.length ? colors.forest : tintOf(g.tint ?? 'lime')[0] }}>
+                      <View style={{ width: g.id === 'top' ? 60 : 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: done === list.length ? colors.forest : tintOf(g.tint ?? 'lime')[0] }}>
                         <Feather name={g.icon} size={20} color={done === list.length ? colors.lime : tintOf(g.tint ?? 'lime')[1]} />
                       </View>
-                    ) : <View style={{ minWidth: 52, height: 30, paddingHorizontal: 8, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
+                    ) : <View style={{ minWidth: topic.id === 'verbs' ? 60 : 52, height: 30, paddingHorizontal: 8, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
                       backgroundColor: done === list.length ? colors.forest : colors.limeSoft }}>
                       <T w="extrabold" size={12.5} color={done === list.length ? colors.lime : colors.forestText}>{g.badge ?? (g.formula ?? []).join('‑')}</T>
                     </View>}
@@ -118,6 +118,7 @@ export default function VerbsHub() {
                           : <T w="bold" size={13} color={done ? colors.ink : colors.muted}>{done}/{list.length}</T>}
                       </View>
                       {topic.id === 'pv' || topic.id === 'pr' ? <T size={13} color={colors.muted} numberOfLines={1}>{list.slice(0, topic.id === 'pr' ? 5 : 3).map((v) => v.base).join(' · ')}</T>
+                        : g.id === 'top' ? <T size={13} color={colors.muted} numberOfLines={1}>go, see, take, know, get</T>
                         : s ? <T size={13} color={colors.muted} numberOfLines={1}>{s.base} · {s.past} · {s.part}</T> : null}
                       <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.divider, overflow: 'hidden', marginTop: 6 }}>
                         <View style={{ width: `${(done / list.length) * 100}%`, height: 6, borderRadius: 3, backgroundColor: done === list.length ? colors.forest : colors.lime }} />

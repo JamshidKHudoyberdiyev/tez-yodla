@@ -22,9 +22,10 @@ import { capReviews, EXTRA_NEW, interleave, splitParts, spreadBy, todayPlan } fr
 import { clozeOf, clozeParts, exampleHasWord } from '@/lib/text';
 import { speak, speakSequence, stopSpeech } from '@/lib/speech';
 import { Grade, gradeCard, gradeTyped, isDue, reviewModeFor, ReviewMode, type Card as CardT } from '@/lib/srs';
-import { pairOf, sceneOf, verbByBase } from '@/lib/verbs';
+import { formTask, pairOf, sceneOf, verbByBase } from '@/lib/verbs';
+import { CheerCard } from '@/components/Cheer';
 import { PrepFillStep, PrepSceneStep } from '@/components/PrepSteps';
-import { FillStep as VerbFill, PairStep as VerbPair, ParticleStep as VerbParticle, RecallStep as VerbRecall, WriteStep as VerbWrite } from '@/components/VerbSteps';
+import { FillStep as VerbFill, FormStep as VerbForm, PairStep as VerbPair, ParticleStep as VerbParticle, RecallStep as VerbRecall, WriteStep as VerbWrite } from '@/components/VerbSteps';
 import { retentionFactor } from '@/lib/retention';
 import { useStore } from '@/lib/store';
 import { activeDraft, type SessionDraft } from '@/lib/draft';
@@ -717,6 +718,8 @@ function SessionBody({ askExit }: { askExit: (k: ExitKind, where?: string) => vo
         return <VerbParticle key={k} verb={verb} header={vHeader} prefix="IBORA · " onDone={done} />;
       }
       if (card.stage >= 2) return <VerbWrite key={k} verb={verb} header={vHeader} prefix={verb.topic === 'adj' ? "SIFAT · " : "FE'L · "} onDone={done} />;
+      // Noto'g'ri fe'l: ikkinchi takrorlashda — to'g'ri shaklni tanlash (didn't go / went / have gone)
+      if (card.stage === 1 && formTask(verb)) return <VerbForm key={k} verb={verb} header={vHeader} pick={reviewIdx} onDone={done} />;
       if (card.stage === 1 && pairOf(verb)) return <VerbPair key={k} verb={verb} header={vHeader} prefix={verb.topic === 'adj' ? "SIFAT · " : "FE'L · "} onDone={done} />;
       return <VerbFill key={k} verb={verb} header={vHeader} prefix={verb.topic === 'adj' ? "SIFAT · " : "FE'L · "} onDone={done} />;
     }
@@ -841,20 +844,15 @@ function SessionBody({ askExit }: { askExit: (k: ExitKind, where?: string) => vo
   const milestone = counted && MILESTONES.includes(after.current) ? after.current : null;
   const freezeGained = after.freezes > before.freezes;
   const t = totals.current;
+  const perfect = !t.forgotten && t.reviewed + t.verbs > 0;
   return (
     <Screen footer={<Button title={counted ? 'Ajoyib!' : 'Bosh sahifaga'} onPress={() => router.replace('/home')} />}>
       {counted ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 120, height: 1 }}><Confetti trigger spread={130} /></View> : null}
-      <StreakResult counted={counted} first={counted && after.totalDays === 1} milestone={milestone} freezeGained={freezeGained} info={after} before={before.current} today={today}
+      <StreakResult counted={counted} first={counted && after.totalDays === 1} milestone={milestone} freezeGained={freezeGained} perfect={perfect} info={after} before={before.current} today={today}
         summary={t.reviewed || t.verbs ? `${t.reviewed ? `${t.reviewed} ta so'z` : ''}${t.reviewed && t.verbs ? ' va ' : ''}${t.verbs ? `${t.verbs} ta grammatika mashqi` : ''} o'z vaqtida takrorlandi.` : t.learned ? `Bugun ${t.learned} ta yangi so'z o'rgandingiz.` : ''}
         onMore={() => router.replace('/session')} />
       {!counted ? (
-        <View style={{ backgroundColor: colors.forest, borderRadius: 30, padding: 22, alignItems: 'center', gap: 12 }}>
-          <Pop from={0.5}>
-            <Mascot pose="party" height={120} />
-          </Pop>
-          <T w="extrabold" size={26} color="#FFFFFF" accessibilityRole="header">Mashg'ulot tugadi</T>
-          <T size={14} color={colors.onForestSoft} style={{ textAlign: 'center' }}>Uxlashdan oldin bugungi so'zlarni bir ko'rib chiqsangiz, ular yanada mustahkam o'rnashadi.</T>
-        </View>
+        <CheerCard title="Mashg'ulot tugadi" perfect={perfect} sub="Uxlashdan oldin bugungi so'zlarni bir ko'rib chiqsangiz, ular yanada mustahkam o'rnashadi." />
       ) : null}
       {notificationsSupported && !state.prefs.reminder.enabled && (!state.prefs.reminderAsked || (after.current >= 3 && !state.prefs.reminderStreakAsked)) ? <ReminderAsk streak={after.current} />
         : counted && Platform.OS !== 'ios' && askRate.current ? <RateAsk /> : null}
