@@ -119,7 +119,7 @@ export default function Home() {
             onRestart={() => { setDraft(null); router.push({ pathname: '/session', params: draft.deck ? { deck: draft.deck } : draft.extra ? { extra: '1' } : { only: 'new' } }); }} />
         ) : (
         /* Bugungi yangi so'zlar (halqa faqat yangi so'zlarni sanaydi) */
-        <Hero mascot={newDone && !more ? 100 : 118}>
+        <Hero mascot={newDone ? 84 : 118}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
             <View accessible accessibilityLabel={`Bugun ${newToday} ta yangi so'z o'rganildi, reja ${newTotal}`} style={{ width: 84, height: 84 }}>
               <Ring size={84} stroke={8} track="rgba(255,255,255,0.22)" value={newDone ? 1 : newToday / Math.max(1, newTotal)} />
