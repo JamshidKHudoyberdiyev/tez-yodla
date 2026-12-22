@@ -8,7 +8,7 @@ import { StreakWidget } from '@/widget/StreakWidget';
 export function WidgetSync() {
   const { state, today, ready } = useStore();
   const m = widgetModel(state, today);
-  const key = `${m.empty}|${m.streak}|${m.todayDone}|${m.words}|${m.days.map((d) => d.state).join('')}`;
+  const key = `${m.empty}|${m.streak}|${m.todayDone}|${m.mood}|${m.words}|${m.days.map((d) => d.state).join('')}`;
   useEffect(() => {
     if (!ready) return;
     const t = setTimeout(() => {

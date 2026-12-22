@@ -1,6 +1,6 @@
 import type { DayLog } from './plan';
 import type { Card } from './srs';
-import { weekdayLabel, widgetModel } from './widget';
+import { moodAt, weekdayLabel, widgetModel } from './widget';
 
 const T = 20804; // 2026-12-17, payshanba
 const L = (n: number, fresh = 0): DayLog => ({ newLearned: fresh, reviewed: n, correct: n, total: n });
@@ -29,5 +29,10 @@ describe('widgetModel', () => {
   });
   it('is empty before onboarding', () => {
     expect(widgetModel({ ...base, onboarded: false, log: {} }, T).empty).toBe(true);
+  });
+  it('changes Irbis mood through the day until the practice is done', () => {
+    expect([8, 11, 12, 16, 17, 19, 20, 23].map((h) => moodAt(false, h))).toEqual(['sleep', 'sleep', 'wait', 'wait', 'sad', 'sad', 'angry', 'angry']);
+    expect(moodAt(true, 23)).toBe('done');
+    expect(widgetModel({ ...base, log: {} }, T, 21).mood).toBe('angry');
   });
 });
