@@ -1,7 +1,8 @@
+@font-face{font-family:Nunito;src:url(f/nunito-latin-ext-wght-normal.woff2) format('woff2');font-weight:200 1000;font-display:swap;unicode-range:U+0100-02BA,U+1E00-1E9F}@font-face{font-family:Nunito;src:url(f/nunito-latin-wght-normal.woff2) format('woff2');font-weight:200 1000;font-display:swap}
 :root{--forest:#1F5A2E;--deep:#12261A;--lime:#B6E44E;--limeSoft:#E6F4CC;--bg:#ECEDE7;--ink:#131A15;--soft:#3C433D;--muted:#5F665F;--line:#E1E3DC;--red:#F25555;--redSoft:#FDECEC}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.65}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Nunito,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.65}
 a{color:var(--forest);font-weight:700}
 .top{background:var(--deep);color:#fff}
 .top .in{max-width:760px;margin:0 auto;padding:22px 20px 28px}
