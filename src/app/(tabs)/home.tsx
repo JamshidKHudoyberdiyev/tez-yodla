@@ -119,7 +119,7 @@ export default function Home() {
             onRestart={() => { setDraft(null); router.push({ pathname: '/session', params: draft.deck ? { deck: draft.deck } : draft.extra ? { extra: '1' } : { only: 'new' } }); }} />
         ) : (
         /* Bugungi yangi so'zlar (halqa faqat yangi so'zlarni sanaydi) */
-        <Hero mascot={newDone ? 100 : 118}>
+        <Hero mascot={newDone && !more ? 100 : 118}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
             <View accessible accessibilityLabel={`Bugun ${newToday} ta yangi so'z o'rganildi, reja ${newTotal}`} style={{ width: 84, height: 84 }}>
               <Ring size={84} stroke={8} track="rgba(255,255,255,0.22)" value={newDone ? 1 : newToday / Math.max(1, newTotal)} />
@@ -154,10 +154,7 @@ export default function Home() {
           {outOfWords ? (
             <Button title="Mavzu tanlash" icon="layers" style={{ alignSelf: 'flex-start', minWidth: 190 }} onPress={() => router.push('/decks')} />
           ) : newDone ? (
-            <View style={{ gap: 10, alignSelf: 'flex-start', minWidth: 206 }}>
-              {more ? <Button title={`Yana ${more} ta so'z`} icon="plus" onPress={() => router.push({ pathname: '/session', params: { extra: '1' } })} /> : null}
-              <HeroGhost icon="align-left" title="Matndan so'z qo'shish" onPress={() => router.push({ pathname: '/add', params: { tab: 'text' } })} />
-            </View>
+            more ? <Button title={`Yana ${more} ta so'z`} icon="plus" style={{ alignSelf: 'flex-start', minWidth: 190 }} onPress={() => router.push({ pathname: '/session', params: { extra: '1' } })} /> : null
           ) : (
             <Button title={newToday > 0 ? 'Davom etish' : 'Boshlash'} icon={newToday > 0 ? undefined : 'play'} iconRight={newToday > 0 ? 'arrow-right' : undefined}
               style={{ alignSelf: 'flex-start', minWidth: 172 }} onPress={() => router.push({ pathname: '/session', params: { only: 'new' } })} />
